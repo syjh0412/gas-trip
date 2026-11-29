@@ -64,6 +64,11 @@
   dl.cbi { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
   dl.cbi dt { font-weight: 700; color: var(--pri-d); }
   dl.cbi dd { margin: 0; }
+  .phases { list-style: none; counter-reset: ph; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .phases li { counter-increment: ph; display: grid; grid-template-columns: 30px 96px 1fr; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 10px; background: var(--tint); font-size: 16px; }
+  .phases li::before { content: counter(ph); width: 26px; height: 26px; border-radius: 50%; background: var(--pri); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; align-self: center; }
+  .phases b { color: var(--pri-d); }
+  @media (max-width: 560px) { .phases li { grid-template-columns: 30px 1fr; } .phases li span { grid-column: 2; } }
   .pw { font-size: 22px; font-weight: 800; letter-spacing: .1em; background: var(--yel); padding: 2px 10px; border-radius: 8px; }
   .share { background: var(--ink); color: #fff; border-radius: 16px; padding: 18px 20px; }
   .share h2 { color: #fff; } .share p { margin: 6px 0 0; color: #D7DBF3; }
@@ -130,6 +135,16 @@
         <dt>개념적 질문</dt><dd>기체의 부피를 바꾸면 압력은 어떻게 달라지고, 그 까닭은 무엇일까?</dd>
         <dt>논쟁적 질문</dt><dd>모둠마다 값이 조금씩 달랐는데도 ‘압력과 부피는 반비례한다’고 말할 수 있을까?</dd>
       </dl>
+      <h3 style="margin-top:16px">탐구 7단계로 진행합니다</h3>
+      <ol class="phases">
+        <li><b>관계 맺기</b><span>높은 산에서 부푼 과자 봉지, 출발 질문 예측</span></li>
+        <li><b>집중하기</b><span>바꾸는 것·재는 것·같게 하는 것</span></li>
+        <li><b>조사하기</b><span>주사기·감압 용기 실험을 두 팀이 번갈아</span></li>
+        <li><b>조직하기</b><span>입자 모형, 모둠·반·학년 그래프</span></li>
+        <li><b>일반화하기</b><span>논쟁적 질문 → 관계 문장 쓰기 → 보일 법칙</span></li>
+        <li><b>전이하기</b><span>처음 과자 봉지를 오늘 문장으로 설명</span></li>
+        <li><b>성찰하기</b><span>처음 예측과 지금 생각 비교</span></li>
+      </ol>
     </div>
   </section>
 
