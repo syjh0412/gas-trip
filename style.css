@@ -560,3 +560,8 @@ body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .kw { font-weight: 800; padding: 0 .3em; border-radius: 8px; white-space: nowrap; }
 .kws { color: #1F3FBF; background: #E3E9FF; }
 .kwv { color: #B23A12; background: #FFE8DC; }
+.bigcard.lookup { text-align: center; background: #1B1F3B; color: #fff; padding: 48px 28px; }
+.bigcard.lookup .s-title { color: #FFD43B; }
+.bigcard.lookup .s-body { color: #fff; }
+.bigcard.lookup .tiny { color: #C9D3EE; margin-top: 18px; }
+.luic { font-size: 72px; line-height: 1; margin-bottom: 10px; }
