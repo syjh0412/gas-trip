@@ -285,7 +285,7 @@
         var same = S.profile && S.profile.cls === c && S.profile.num === n, state = res && res.state;
         if (!same) { var keep = { profile: null, miles: 0, mi: {}, combo: 0, flags: {}, wear: {}, look: {}, badges: {}, pos: {}, seen: {}, done: {}, stamps: {}, ans: {}, data: {}, lines: {}, lab: {}, chain: {}, booths: [], exam: null, gen: {}, deb: {}, refl: {}, bigtxt: '' }; for (var k0 in keep) S[k0] = keep[k0]; }
         if (state && (state.miles || 0) >= (S.miles || 0)) { for (var k in state) S[k] = state[k]; }
-        S.profile = { cls: c, num: n, name: (res && res.name) || nm, v: 2 }; sessionStorage.setItem('gastrip.in', '1'); save(); syncProgress(); route(); toast('<div class="rkup">🧳</div><p>환영합니다, <b>' + esc(S.profile.name) + '</b> ' + rank().name + '님!</p>');
+        S.profile = { cls: c, num: n, name: (res && res.name) || nm, v: 2 }; ['gastrip.guest', 'gastrip.gpin', 'gastrip.tpin'].forEach(function (x) { sessionStorage.removeItem(x); }); sessionStorage.setItem('gastrip.in', '1'); save(); syncProgress(); route(); toast('<div class="rkup">🧳</div><p>환영합니다, <b>' + esc(S.profile.name) + '</b> ' + rank().name + '님!</p>');
       }
       if (!api) return enter(null);
       btn.disabled = true; btn.textContent = '확인 중…';
