@@ -208,6 +208,7 @@
     if (typeof qzLive === 'function' && cur && cur.dest && qzLive() && location.hash !== '#d/' + cur.dest.id + '/' + cur.slide) { location.replace('#d/' + cur.dest.id + '/' + cur.slide); toast('<p>🎮 다 함께 퀴즈가 끝날 때까지 이 화면에 있어요.</p>'); return; }
     clearInterval(LIVE_T); camBtnSync();
     if (sim) { sim.stop(); sim = null; }
+    brkClose();
     if (SENS.dev && !/^#d\/T[23]\//.test(location.hash)) sDisconnect();
     MCQ = {};
     var h = location.hash.replace(/^#/, '').split('/');
@@ -578,11 +579,64 @@
       '<div class="stg-nav"><button class="btn prev" data-act="go" data-d="-1"' + (k === 0 ? ' disabled' : '') + '>◀ 이전</button><span class="hintkey" id="hintkey"></span><button class="btn pri next" data-act="go" data-d="1" id="next">' + (k === slides.length - 1 ? '여권으로 🏁' : '다음 ▶') + '</button></div></div>';
     if (sl.k === 'whole' && AFTER[st.type]) AFTER[st.type](d, st, sl.si);
     if (sl.k === 'ex') exSimInit(d, st, sl.si);
+    if (d.id === 'T3' && sl.k === 'hero' && isT() && !isG()) { // 공개 수업 쉬는 시간 화면: 교사 화면에서만, 처음 한 번은 저절로 뜬다
+      var hb = $('.hero'); if (hb) { var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn sm brkbtn'; bb.textContent = '☕ 쉬는 시간 화면 띄우기'; bb.addEventListener('click', brkShow); hb.appendChild(bb); }
+      if (!sessionStorage.getItem('gastrip.brk')) { sessionStorage.setItem('gastrip.brk', '1'); brkShow(); }
+    }
     var be = $('#stgbody'), tx = null, ty = null;
     be.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
     be.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest('textarea,input,select,canvas,svg,.tbl')) go(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
     check();
   }
+  // 3차시 공개 수업 쉬는 시간에 TV에 띄워 두는 화면
+  var BRK = null;
+  function brkShow() {
+    if ($('#brk')) return;
+    var t0 = ''; try { t0 = localStorage.getItem('gastrip.brkt') || ''; } catch (e) { }
+    var ov = document.createElement('div'); ov.id = 'brk'; ov.className = 'brk'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '쉬는 시간 화면');
+    ov.innerHTML = '<canvas class="brkc" aria-hidden="true"></canvas><div class="brkin">' +
+      '<p class="brk1">📡 통통 입자 여행 · 3차시 센서 연구소</p>' +
+      '<h1 class="brkt">기체의 부피를 바꾸면<br>압력은 왜 달라질까?</h1>' +
+      '<p class="brk2">무선 압력 센서와 바이브코딩 웹앱 활용 탐구 · 고천중학교 1학년 과학</p>' +
+      '<div class="brkmid"><div class="brkclk"><b id="brkclk">--:--</b><span id="brkcd"></span></div><figure class="brkqr"><img src="media/qr-app.svg" alt="통통 입자 여행 주소 QR 코드"><figcaption>📱 통통 입자 여행<br><small>syjh0412.github.io/gas-trip</small></figcaption></figure></div>' +
+      '<div class="brkcols"><section><h2>🧳 입자 가이드 여러분</h2><ul><li>태블릿에서 <b>통통 입자 여행</b>을 열고 <b>📡 3차시 센서 연구소</b>에 들어가 기다려요.</li><li>모둠 자리에 앉아 <b>A팀(💉 주사기)</b>과 <b>B팀(🎈 감압 용기)</b>을 정해 둬요.</li><li>실험 기구와 센서는 대표님 안내가 있을 때까지 만지지 않아요.</li></ul></section>' +
+      '<section><h2>🙇 참관해 주신 선생님께</h2><ul><li>2026. 11. 30.(월) 6교시 · 3층 과학실</li><li>학생들이 쓰는 웹앱을 <b>참관 모드</b>로 함께 보실 수 있어요.</li><li>수업 나눔 <b>15:20~15:50</b> (희망하시는 분)</li></ul></section></div>' +
+      '<div class="brkbar"><label>수업 시작 시각 <input type="time" id="brktm" value="' + esc(t0) + '"></label><button type="button" class="btn sm" id="brkfs">⛶ 전체 화면</button><button type="button" class="btn yel" id="brkgo">수업 시작 ▶</button></div></div>';
+    document.body.appendChild(ov);
+    var cv = ov.querySelector('.brkc'), g = cv.getContext('2d'), P = [], fl = [], raf = 0, W = 0, H = 0, last = performance.now();
+    var red = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function fit() { var r = Math.min(2, window.devicePixelRatio || 1); W = ov.clientWidth; H = ov.clientHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); }
+    fit(); for (var i = 0; i < 46; i++) { var an = Math.random() * 6.283, sp = 60 + Math.random() * 40; P.push({ x: Math.random() * W, y: Math.random() * H, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp }); }
+    function frame(now) {
+      raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; if (red) dt = 0;
+      g.clearRect(0, 0, W, H);
+      P.forEach(function (p) {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.x < 10) { p.x = 10; p.vx = Math.abs(p.vx); fl.push({ x: 4, y: p.y, t: 0 }); } if (p.x > W - 10) { p.x = W - 10; p.vx = -Math.abs(p.vx); fl.push({ x: W - 4, y: p.y, t: 0 }); }
+        if (p.y < 10) { p.y = 10; p.vy = Math.abs(p.vy); fl.push({ x: p.x, y: 4, t: 0 }); } if (p.y > H - 10) { p.y = H - 10; p.vy = -Math.abs(p.vy); fl.push({ x: p.x, y: H - 4, t: 0 }); }
+        g.globalAlpha = 0.35; g.strokeStyle = '#FF8A1F'; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.22, p.y - p.vy * 0.22); g.stroke();
+        g.globalAlpha = 0.9; g.fillStyle = '#FFD43B'; g.beginPath(); g.arc(p.x, p.y, 9, 0, 6.283); g.fill(); g.lineWidth = 2; g.strokeStyle = '#0d1030'; g.stroke();
+      });
+      fl = fl.filter(function (f) { f.t += dt; return f.t < 0.35; });
+      fl.forEach(function (f) { var k = f.t / 0.35, rg = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 10 + 30 * k); rg.addColorStop(0, 'rgba(255,240,170,' + (0.9 * (1 - k)) + ')'); rg.addColorStop(1, 'rgba(255,212,59,0)'); g.globalAlpha = 1; g.fillStyle = rg; g.beginPath(); g.arc(f.x, f.y, 10 + 30 * k, 0, 6.283); g.fill(); });
+      g.globalAlpha = 1;
+    }
+    raf = requestAnimationFrame(frame);
+    function tick() {
+      var n = new Date(), c = $('#brkclk'), cd = $('#brkcd'), tv = $('#brktm'); if (!c) return;
+      c.textContent = (n.getHours() < 10 ? '0' : '') + n.getHours() + ':' + (n.getMinutes() < 10 ? '0' : '') + n.getMinutes();
+      var m = tv && /^(\d\d):(\d\d)$/.exec(tv.value), txt = '';
+      if (m) { var s = new Date(n); s.setHours(+m[1], +m[2], 0, 0); var left = Math.round((s - n) / 1000); txt = left > 0 ? '수업 시작까지 ' + Math.floor(left / 60) + '분 ' + (left % 60 < 10 ? '0' : '') + (left % 60) + '초' : '곧 수업을 시작해요'; }
+      cd.textContent = txt;
+    }
+    tick(); var iv = setInterval(tick, 1000);
+    ov.querySelector('#brktm').addEventListener('change', function (e) { try { localStorage.setItem('gastrip.brkt', e.target.value); } catch (x) { } tick(); });
+    ov.querySelector('#brkgo').addEventListener('click', brkClose);
+    ov.querySelector('#brkfs').addEventListener('click', function () { var de = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (de.requestFullscreen) de.requestFullscreen().catch(function () { }); });
+    window.addEventListener('resize', fit);
+    BRK = function () { cancelAnimationFrame(raf); clearInterval(iv); window.removeEventListener('resize', fit); };
+  }
+  function brkClose() { var ov = $('#brk'); if (BRK) { BRK(); BRK = null; } if (ov) ov.remove(); }
   function go(dir) {
     var d = cur.dest; if (!d || $('.celeb')) return;
     if (dir > 0 && cur.locked) { toast('<p>🔒 ' + cur.why + '</p>'); return; }
@@ -595,6 +649,7 @@
   document.addEventListener('keydown', function (e) {
     if (!cur.dest) return;
     if (e.target.classList && e.target.classList.contains('blank') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; }
+    if ($('#brk')) { if (e.key === 'Escape') brkClose(); return; }
     if ($('.celeb')) { if (e.key === 'Escape') $('.celeb').remove(); return; }
     if (e.target.closest && e.target.closest('input,textarea,select,button,a')) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1);
@@ -717,7 +772,7 @@
   // 3D 모션 슬라이드 (4차시: 201쪽 그림 7, 202~203쪽 생활 속 보일 법칙) — motion4.js는 이 단계를 열 때만 불러온다
   STEP.motion = function (d, st, i) {
     var k = pfx(d, i), j = S.seen[k + 'mi'] || 0;
-    return '<div class="extabs motabs">' + st.scenes.map(function (s, n) { return '<button class="' + (n === j ? 'on' : '') + '" data-act="motab" data-j="' + n + '">' + (S.seen[k + 'm' + n] ? '✓ ' : '') + esc(s[1]) + '</button>'; }).join('') + '</div><div class="card mobox" id="mobox"><p class="tiny">3D 장면을 불러오는 중…</p></div>';
+    return (st.scenes.length < 2 ? '<div hidden>' : '<div class="extabs motabs">') + st.scenes.map(function (s, n) { return '<button class="' + (n === j ? 'on' : '') + '" data-act="motab" data-j="' + n + '">' + (S.seen[k + 'm' + n] ? '✓ ' : '') + esc(s[1]) + '</button>'; }).join('') + '</div><div class="card mobox" id="mobox"><p class="tiny">3D 장면을 불러오는 중…</p></div>';
   };
   var loadMo = null;
   AFTER.motion = function (d, st, i) {
@@ -727,7 +782,7 @@
     if (!window.WebGLRenderingContext) return no3d('이 기기에서는 3D 장면을 볼 수 없어요.');
     loadMo = loadMo || new Promise(function (ok, no) {
       if (window.GasMotion4) return ok(window.GasMotion4);
-      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'motion4.js?v=1';
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'motion4.js?v=2';
       sc.onload = function () { window.GasMotion4 ? ok(window.GasMotion4) : no(); }; sc.onerror = no;
       document.head.appendChild(sc);
     });
