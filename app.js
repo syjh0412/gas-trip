@@ -1517,6 +1517,28 @@
   /* ---------- 다 함께 퀴즈 (카훗처럼): 선생님이 문제를 내보내고, 학생이 답하고, 빠르고 정확할수록 점수가 쌓인다 ---------- */
   var QZ = { t: null, st: null, d: null, q: null, seen: {}, res: [], busy: 0, auto: '' };
   var QZC = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], QZS = ['▲', '◆', '●', '■'], QZ_SEC = 20;
+  /* 다 함께 퀴즈 소리 (선생님 화면에서만): 문제 시작 · 배경 박자 · 마지막 5초 째깍 · 응답 톡 · 정답 공개 · 최종 순위 팡파르 */
+  var QZA = { on: sessionStorage.getItem('gastrip.qzsnd') !== '0', key: '', n: -1, beat: null, step: 0, last5: -1 };
+  function qzTone(f, dur, type, vol, delay) { var a = ac(); if (!a || !QZA.on) return; var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05); }
+  function qzHat(vol) { var a = ac(); if (!a || !QZA.on) return; var t = a.currentTime, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = noiseBuf(a, 0.05, true); f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = vol || 0.05; src.connect(f).connect(g).connect(a.destination); src.start(t); }
+  function qzSndStart() { [523, 659, 784, 1047].forEach(function (f, k) { qzTone(f, 0.18, 'triangle', 0.22, k * 0.09); }); }
+  function qzSndReveal() { qzTone(392, 0.12, 'square', 0.08, 0); qzTone(523, 0.12, 'square', 0.08, 0.1); [523, 659, 784].forEach(function (f) { qzTone(f, 0.6, 'triangle', 0.16, 0.22); }); }
+  function qzSndEnd() { [[523, 0], [523, 0.15], [523, 0.3], [659, 0.45], [784, 0.75], [659, 1.0], [784, 1.15], [1047, 1.3]].forEach(function (x) { qzTone(x[0], x[1] >= 1.3 ? 1.2 : 0.2, 'triangle', 0.22, x[1]); qzTone(x[0] / 2, x[1] >= 1.3 ? 1.2 : 0.2, 'sine', 0.12, x[1]); }); }
+  function qzSndPop() { qzTone(880 + Math.random() * 300, 0.07, 'sine', 0.12); }
+  function qzBeat() { // 문제가 떠 있는 동안 가벼운 박자 · 마지막 5초는 째깍 소리
+    var st = QZ.st; if (!st || st.ph !== 'q' || !$('#qzbox') || !qzHost()) { clearInterval(QZA.beat); QZA.beat = null; return; }
+    var left = QZ_SEC - (Date.now() - (st.t || st.at)) / 1000, k = QZA.step++ % 8;
+    if (left <= 5 && left > 0) { var s5 = Math.ceil(left); if (s5 !== QZA.last5) { QZA.last5 = s5; qzTone(1200, 0.08, 'square', 0.12); } return; }
+    if (k === 0 || k === 4) qzTone(110, 0.18, 'sine', 0.28); if (k === 2 || k === 6) qzHat(0.06); if (k % 2) qzHat(0.025);
+    if (k === 0) qzTone([262, 294, 330, 294][Math.floor(QZA.step / 8) % 4], 0.22, 'triangle', 0.05);
+  }
+  function qzSndWatch(st, cnt) { // 단계가 바뀌거나 응답이 늘면 한 번씩 소리를 낸다
+    if (!qzHost() || !st) return; var key = st.run + '.' + st.qi + '.' + st.ph;
+    if (key !== QZA.key) { var first = !QZA.key; QZA.key = key; QZA.n = cnt; QZA.last5 = -1;
+      if (!first) { if (st.ph === 'q') qzSndStart(); else if (st.ph === 'rev') qzSndReveal(); else if (st.ph === 'end') qzSndEnd(); }
+      if (st.ph === 'q' && !QZA.beat) { QZA.step = 0; QZA.beat = setInterval(qzBeat, 250); } }
+    else if (st.ph === 'q' && cnt > QZA.n) { QZA.n = cnt; qzSndPop(); }
+  }
   function qzLive() { return !qzHost() && !!$('#qzbox') && !!(QZ.st && QZ.st.ph && QZ.st.ph !== 'off'); }
   function qzStop() { clearInterval(QZ.t); QZ.t = null; }
   // 화면을 떠나면 qzPoll이 #qzbox가 없는 것을 보고 스스로 멈춘다
@@ -1579,7 +1601,8 @@
     var item = st.ph === 'end' ? null : qzItem(st.qi), ans = QZ.res.filter(function (r) { return r.a && r.a[st.qi]; }), cnt = [0, 0, 0, 0];
     ans.forEach(function (r) { var c = r.a[st.qi].c; if (c >= 0 && c < 4) cnt[c]++; });
     var ctl = st.ph === 'q' ? '<button class="btn pri" data-act="qzrev">정답 공개</button>' : st.ph === 'rev' ? (st.qi + 1 < n ? '<button class="btn pri" data-act="qznext">다음 문제 ▶</button>' : '<button class="btn pri" data-act="qzend">🏁 최종 순위</button>') : '';
-    bar += '<span class="qzprog">' + (st.ph === 'end' ? '최종 순위' : (st.qi + 1) + ' / ' + n + ' 문제') + '</span><span class="qzcnt">응답 <b>' + (st.ph === 'end' ? QZ.res.length : ans.length) + '</b>명</span>' + ctl + '<button class="btn sm" data-act="qzoff">' + (QZ.offAsk && Date.now() - QZ.offAsk < 5000 ? '한 번 더 누르면 퀴즈를 닫아요' : '퀴즈 닫기') + '</button></div>';
+    qzSndWatch(st, ans.length);
+    bar += '<button class="btn sm ghost" data-act="qzsnd" title="퀴즈 소리">' + (QZA.on ? '🔊' : '🔇') + '</button><span class="qzprog">' + (st.ph === 'end' ? '최종 순위' : (st.qi + 1) + ' / ' + n + ' 문제') + '</span><span class="qzcnt">응답 <b>' + (st.ph === 'end' ? QZ.res.length : ans.length) + '</b>명</span>' + ctl + '<button class="btn sm" data-act="qzoff">' + (QZ.offAsk && Date.now() - QZ.offAsk < 5000 ? '한 번 더 누르면 퀴즈를 닫아요' : '퀴즈 닫기') + '</button></div>';
     if (st.ph === 'end') { var sc = qzScores(); box.innerHTML = '<div class="card qzhost">' + bar + '<p class="qzbig">🏆 최종 순위</p>' + (sc.length ? qzBoard(sc, 10) : '<p class="tiny">아직 답한 학생이 없어요.</p>') + '</div>'; return; }
     var left = Math.max(0, QZ_SEC - Math.floor((Date.now() - (st.t || st.at)) / 1000));
     if (st.ph === 'q' && left === 0 && QZ.auto !== st.run + '.' + st.qi) { QZ.auto = st.run + '.' + st.qi; setTimeout(function () { if (QZ.st && QZ.st.ph === 'q') qzSet({ run: st.run, qi: st.qi, ph: 'rev', t: st.t }); }, 50); }
@@ -1759,7 +1782,8 @@
     else if (act === 'qzpick') { var qs = QZ.st; if (!qs || qs.ph !== 'q') return; var my2 = (S.qz = S.qz || {})[qs.run] = S.qz[qs.run] || {}; if (my2[qs.qi]) return;
       var ci = +b.dataset.i, sk2 = qs.run + '.' + qs.qi; my2[qs.qi] = { c: ci, ms: Date.now() - (QZ.seen[sk2] || Date.now()) }; var pid = QZ.q.ids[qs.qi]; if (!S.ans['p.' + pid]) S.ans['p.' + pid] = { c: ci, first: ci }; save(); qzDraw();
       var send = function (n2) { post({ action: 'qzans', run: qs.run, a: my2 }).catch(function () { if (n2 < 3) setTimeout(function () { send(n2 + 1); }, 1500); }); }; send(0); }
-    else if (act === 'qzgo') { var qc = $('#qzcls'); TS.qcls = qc ? qc.value.trim() || '1' : '1'; QZ.res = []; var now = Date.now(); qzSet({ run: String(now), qi: 0, ph: 'q', t: now }); }
+    else if (act === 'qzsnd') { QZA.on = !QZA.on; sessionStorage.setItem('gastrip.qzsnd', QZA.on ? '1' : '0'); b.textContent = QZA.on ? '🔊' : '🔇'; if (QZA.on) qzTone(880, 0.1, 'sine', 0.15); }
+    else if (act === 'qzgo') { QZA.key = 'start'; ac(); var qc = $('#qzcls'); TS.qcls = qc ? qc.value.trim() || '1' : '1'; QZ.res = []; var now = Date.now(); qzSet({ run: String(now), qi: 0, ph: 'q', t: now }); }
     else if (act === 'qzrev') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'rev', t: QZ.st.t }); }
     else if (act === 'qznext') { var now2 = Date.now(); qzSet({ run: QZ.st.run, qi: QZ.st.qi + 1, ph: 'q', t: now2 }); }
     else if (act === 'qzend') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'end', board: qzScores().map(function (x) { return { num: x.num, name: x.name, score: x.score }; }) }); }
