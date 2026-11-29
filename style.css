@@ -695,25 +695,26 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 /* 3차시 공개 수업 쉬는 시간 화면 */
 .brk { position: fixed; inset: 0; z-index: 1000; background: radial-gradient(ellipse at 50% 30%, #2A3170 0%, #1B1F3B 70%); color: #fff; overflow: auto; }
 .brkc { position: absolute; inset: 0; width: 100%; height: 100%; }
-.brkin { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 22px); padding: 28px 24px; text-align: center; }
+.brkin { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.6vh, 18px); padding: clamp(12px, 2.5vh, 28px) 24px; text-align: center; }
 .brk1 { margin: 0; font-family: var(--ft); font-size: clamp(18px, 2.2vw, 28px); color: var(--yel); }
-.brkt { font-family: var(--ft); font-weight: 400; font-size: clamp(36px, 6vw, 84px); line-height: 1.15; margin: 0; text-shadow: 0 4px 0 #0d1030; text-wrap: balance; }
+.brkt { font-family: var(--ft); font-weight: 400; font-size: min(4.2vw, 9vh); line-height: 1.15; margin: 0; text-shadow: 0 4px 0 #0d1030; white-space: nowrap; }
 .brk2 { margin: 0; font-size: clamp(16px, 1.8vw, 24px); opacity: .9; }
 .brkclk { display: flex; flex-direction: column; align-items: center; }
-.brkclk b { font-family: var(--ft); font-weight: 400; font-size: clamp(56px, 9vw, 120px); line-height: 1; color: var(--yel); font-variant-numeric: tabular-nums; }
+.brkclk b { font-family: var(--ft); font-weight: 400; font-size: min(7vw, 13vh); line-height: 1; color: var(--yel); font-variant-numeric: tabular-nums; }
 .brkclk span { font-size: clamp(16px, 2vw, 26px); font-weight: 700; min-height: 1.3em; }
 .brkcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: min(1180px, 100%); text-align: left; }
-.brkcols section { background: rgba(255,255,255,.95); color: var(--ink); border: 3px solid var(--yel); border-radius: 20px; padding: 16px 22px; }
+.brkcols section { background: rgba(255,255,255,.95); color: var(--ink); border: 3px solid var(--yel); border-radius: 20px; padding: min(1.8vh, 16px) 22px; }
 .brkcols h2 { font-family: var(--ft); font-weight: 400; font-size: clamp(20px, 2.2vw, 28px); margin: 0 0 8px; }
-.brkcols ul { margin: 0; padding-left: 1.1em; font-size: clamp(15px, 1.6vw, 21px); line-height: 1.6; }
+.brkcols ul { margin: 0; padding-left: 1.1em; font-size: min(1.5vw, 2.8vh); line-height: 1.5; }
 .brkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .brkbar label { flex-direction: row; align-items: center; gap: 8px; color: #fff; font-size: 15px; }
-.brkbar input { width: auto; min-height: 44px; }
+.brkbar input { width: 6em; min-height: 44px; text-align: center; color: var(--ink); font-weight: 700; }
 .brkbtn { margin-top: 14px; }
 @media (max-width: 760px) { .brkcols { grid-template-columns: minmax(0, 1fr); } }
 .brkbar .btn { color: var(--ink); }
 .brkc { opacity: .75; }
 .brkmid { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 70px); flex-wrap: wrap; }
 .brkqr { margin: 0; display: flex; align-items: center; gap: 14px; background: #fff; color: var(--ink); border: 3px solid var(--yel); border-radius: 18px; padding: 10px 16px 10px 10px; text-align: left; }
-.brkqr img { width: clamp(110px, 12vw, 170px); height: auto; display: block; image-rendering: pixelated; }
+.brkqr img { width: min(11vw, 19vh); height: auto; display: block; image-rendering: pixelated; }
 .brkqr figcaption { font-family: var(--ft); font-size: clamp(18px, 1.8vw, 24px); line-height: 1.3; } .brkqr small { font-family: var(--fb); font-size: 14px; color: #555B80; }
+@media (max-width: 760px) { .brkt { white-space: normal; font-size: 32px; } .brkcols ul { font-size: 15px; } }
