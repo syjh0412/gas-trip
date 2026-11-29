@@ -533,3 +533,7 @@ main.teacher.wide { max-width: 1500px; }
 .cambar button, .cambar select { font: inherit; font-size: 16px; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: 0; background: #fff; color: #1B1F3B; font-weight: 700; cursor: pointer; }
 .cambar select { max-width: 260px; font-weight: 400; }
 .cambar .camclose { margin-left: auto; background: #FFD43B; }
+.camstage video { transform-origin: center center; }
+.camstage.zoomed { cursor: grab; touch-action: none; }
+.camstage.drag { cursor: grabbing; }
+.camstage.drag video { transition: none; }

@@ -1940,7 +1940,7 @@
 
 
   /* ---------- 실물화상기: 선생님 화면 어디서나 왼쪽 아래 버튼으로 카메라 화면을 크게 띄운다 ---------- */
-  var CAM = { on: false, stream: null, rot: 0, flip: false, zoom: 1, frozen: false };
+  var CAM = { on: false, stream: null, rot: 0, flip: false, zoom: 1, tx: 0, ty: 0, frozen: false };
   function camEl() {
     var ov = document.getElementById('camov'); if (ov) return ov;
     var btn = document.createElement('button'); btn.id = 'cambtn'; btn.className = 'cambtn'; btn.type = 'button'; btn.textContent = '📷 실물화상기'; btn.hidden = true;
@@ -1948,20 +1948,35 @@
     ov = document.createElement('div'); ov.id = 'camov'; ov.className = 'camov'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '실물화상기 화면');
     ov.innerHTML = '<div class="camstage"><video id="camvid" autoplay playsinline muted></video><p class="cammsg" id="cammsg"></p></div>' +
       '<div class="cambar"><select id="camsel" aria-label="카메라 고르기"></select>' +
-      '<button type="button" data-cam="freeze">⏸ 멈추기</button><button type="button" data-cam="zin">＋ 확대</button><button type="button" data-cam="zout">－ 축소</button>' +
+      '<button type="button" data-cam="freeze">⏸ 멈추기</button><button type="button" data-cam="zin">＋ 확대</button><button type="button" data-cam="zout">－ 축소</button><button type="button" data-cam="reset">↺ 원래대로</button>' +
       '<button type="button" data-cam="rot">↻ 돌리기</button><button type="button" data-cam="flip">⇋ 좌우 뒤집기</button><button type="button" data-cam="full">⛶ 전체 화면</button><button type="button" class="camclose" data-cam="close">✕ 닫기</button></div>';
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); camPanInit(ov);
     ov.addEventListener('click', function (e) { var b = e.target.closest('[data-cam]'); if (!b) return; var a = b.dataset.cam, v = document.getElementById('camvid');
       if (a === 'close') camClose();
       else if (a === 'freeze') { CAM.frozen = !CAM.frozen; if (CAM.frozen) v.pause(); else v.play(); b.textContent = CAM.frozen ? '▶ 다시 보기' : '⏸ 멈추기'; }
-      else if (a === 'zin') { CAM.zoom = Math.min(4, CAM.zoom + 0.25); camXf(); } else if (a === 'zout') { CAM.zoom = Math.max(1, CAM.zoom - 0.25); camXf(); }
+      else if (a === 'zin') camZoom(CAM.zoom + 0.5); else if (a === 'zout') camZoom(CAM.zoom - 0.5); else if (a === 'reset') { CAM.zoom = 1; CAM.tx = CAM.ty = 0; CAM.rot = 0; CAM.flip = false; camXf(); }
       else if (a === 'rot') { CAM.rot = (CAM.rot + 90) % 360; camXf(); } else if (a === 'flip') { CAM.flip = !CAM.flip; camXf(); }
       else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else if (ov.requestFullscreen) ov.requestFullscreen(); } });
     var csel = ov.querySelector('#camsel'); if (csel) csel.addEventListener('change', function (e) { try { localStorage.setItem('gastrip.cam', e.target.value); } catch (x) {} camStart(e.target.value); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && CAM.on && !document.fullscreenElement) camClose(); });
     return ov;
   }
-  function camXf() { var v = document.getElementById('camvid'); if (v) v.style.transform = 'rotate(' + CAM.rot + 'deg) scale(' + (CAM.flip ? -CAM.zoom : CAM.zoom) + ',' + CAM.zoom + ')'; }
+  function camBox() { var st = document.querySelector('#camov .camstage'); return st ? st.getBoundingClientRect() : { left: 0, top: 0, width: 1, height: 1 }; }
+  function camClamp() { var b = camBox(), mx = (CAM.zoom - 1) * b.width / 2, my = (CAM.zoom - 1) * b.height / 2; CAM.tx = Math.max(-mx, Math.min(mx, CAM.tx)); CAM.ty = Math.max(-my, Math.min(my, CAM.ty)); }
+  function camXf() { camClamp(); var v = document.getElementById('camvid'); if (v) v.style.transform = 'translate(' + CAM.tx + 'px,' + CAM.ty + 'px) rotate(' + CAM.rot + 'deg) scale(' + (CAM.flip ? -CAM.zoom : CAM.zoom) + ',' + CAM.zoom + ')'; var st = document.querySelector('#camov .camstage'); if (st) st.classList.toggle('zoomed', CAM.zoom > 1); }
+  function camZoom(z, px, py) { // (px, py): 화면에서 확대 중심. 없으면 지금 보이는 가운데를 기준으로
+    var b = camBox(), z0 = CAM.zoom; z = Math.max(1, Math.min(6, z)); if (z === z0) return;
+    var cx = px == null ? 0 : px - (b.left + b.width / 2), cy = py == null ? 0 : py - (b.top + b.height / 2);
+    CAM.tx = cx - (cx - CAM.tx) * z / z0; CAM.ty = cy - (cy - CAM.ty) * z / z0; CAM.zoom = z; if (z === 1) CAM.tx = CAM.ty = 0; camXf();
+  }
+  function camPanInit(ov) { // 확대한 뒤 끌어서 보고 싶은 곳으로 옮긴다 · 휠로 그 자리 확대 · 두 번 누르면 그 자리 2배/원래대로
+    var st = ov.querySelector('.camstage'); if (!st || !st.addEventListener) return; var drag = null;
+    st.addEventListener('pointerdown', function (e) { if (CAM.zoom <= 1) return; drag = { x: e.clientX, y: e.clientY, tx: CAM.tx, ty: CAM.ty }; st.classList.add('drag'); try { st.setPointerCapture(e.pointerId); } catch (x) {} });
+    st.addEventListener('pointermove', function (e) { if (!drag) return; CAM.tx = drag.tx + e.clientX - drag.x; CAM.ty = drag.ty + e.clientY - drag.y; camXf(); });
+    var end = function () { drag = null; st.classList.remove('drag'); }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+    st.addEventListener('wheel', function (e) { e.preventDefault(); camZoom(CAM.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+    st.addEventListener('dblclick', function (e) { if (CAM.zoom > 1) { CAM.zoom = 1; CAM.tx = CAM.ty = 0; camXf(); } else camZoom(2.5, e.clientX, e.clientY); });
+  }
   function camSay(t) { var m = document.getElementById('cammsg'); if (m) { m.textContent = t || ''; m.hidden = !t; } }
   function camStop() { if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); }); CAM.stream = null; }
   function camStart(id) {
