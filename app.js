@@ -542,8 +542,8 @@
   function viewDest(d, k) {
     S.pos = S.pos || {}; S.seen = S.seen || {};
     var slides = buildSlides(d);
-    if (k < 0 && isT()) teacherResetDest(d);
-    if (k < 0) k = isT() ? 0 : (S.pos[d.id] || 0);
+    if (k < 0 && isTP()) teacherResetDest(d); // 참관 선생님은 한 활동이 남아야 도장·마일이 이어진다
+    if (k < 0) k = isTP() ? 0 : (S.pos[d.id] || 0);
     if (k >= slides.length) k = slides.length - 1;
     S.pos[d.id] = k; save();
     var sl = slides[k], st = sl.si != null ? d.steps[sl.si] : null, body = '', kick = st ? st.title + (sl.n > 1 ? ' ' + (sl.j + 1) + ' / ' + sl.n : '') : '';
