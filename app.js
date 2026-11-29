@@ -1695,6 +1695,7 @@
   TEACH.lreload = function () { if (TS.lcls) delete TS.lr[TS.lcls]; TS.lErr = ''; viewTeacher(); };
   TEACH.lcls = function (b) { TS.lcls = b.dataset.c; TS.lErr = ''; viewTeacher(); };
   TEACH.lkind = function (b) { TS.lk = b.dataset.k; viewTeacher(); };
+  TEACH.lper = function (b) { TS.lp = b.dataset.p; viewTeacher(); };
   function linePeriods() {
     var out = [];
     T.dests.forEach(function (d) {
@@ -1720,19 +1721,18 @@
   var LKINDS = [['gen', '일반화·규칙 문장'], ['deb', '생각 나누기'], ['refl', '돌아보기'], ['line', '여행 안내 한 줄'], ['big', '큰 생각 잇기']];
   function linesView() {
     if (!CFG.API_URL) return '<div class="card"><p class="tiny">학생 글을 모으려면 ‘설정 방법’ 탭의 구글 시트 연결이 필요해요.</p></div>';
-    var cls = isGO() ? [GCLS] : ['1', '2', '3', '4'], cc = TS.lcls, L = cc && TS.lr[cc];
-    var h = '<div class="card"><p class="tiny" style="margin:0 0 8px">먼저 반을 고르면 그 반의 글만 불러와요.</p><nav class="ttabs" style="margin:0">' + cls.map(function (c) { return '<button data-act="lcls" data-c="' + c + '" class="' + (c === cc ? 'on' : '') + '">' + c + '반</button>'; }).join('') + '</nav>';
+    var cls = isGO() ? [GCLS] : ['1', '2', '3', '4', '5'], cc = TS.lcls, L = cc && TS.lr[cc];
+    var h = '<div class="card"><p class="tiny" style="margin:0 0 8px">① 반을 고르고, ② 차시를 고르면 그 차시의 글이 종류별로 칸에 나와요.</p><nav class="ttabs" style="margin:0">' + cls.map(function (c) { return '<button data-act="lcls" data-c="' + c + '" class="' + (c === cc ? 'on' : '') + '">' + c + '반</button>'; }).join('') + '</nav>';
     if (cc) h += '<p style="margin:10px 0 0"><button class="btn sm" data-act="lreload"' + (TS.lBusy ? ' disabled' : '') + '>' + cc + '반 다시 불러오기</button> <span class="tiny">' + (TS.lBusy === cc ? cc + '반 글을 불러오는 중…' : esc(TS.lErr || (L ? cc + '반 ' + students(L.rows).length + '명 기록 · ' + new Date(L.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + '에 불러옴' : ''))) + '</span></p>';
     h += '</div>';
     if (!L) return h;
-    var all = students(L.rows), kk = LKINDS.filter(function (x) { return x[0] === TS.lk; })[0] || LKINDS[0], k = kk[0];
-    h += '<nav class="ttabs sub">' + LKINDS.map(function (x) { return '<button data-act="lkind" data-k="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</nav>';
-    var mine = all.filter(function (s) { return s.cls === cc; });
-    var P = linePeriods().map(function (p) { return { p: p, it: p.items.filter(function (x) { return x.k === k; })[0] }; }).filter(function (x) { return x.it; });
-    var cols = P.map(function (x) {
-      var p = x.p, it = x.it, li = '', n = 0, cnt = it.opts ? it.opts.map(function () { return 0; }) : null;
-      mine.forEach(function (s) { var t = lineText(s, p.id, k, it); if (!t) return; n++; if (cnt) { var v = s.think && s.think.deb && s.think.deb[p.id]; if (v && v.pick != null) cnt[v.pick]++; } li += '<li><b>' + esc(s.num) + ' ' + esc(s.name) + '</b> ' + t + '</li>'; });
-      return '<section class="lcol"><h4>' + p.label + ' <small>' + n + '명</small></h4><p class="tiny lq">🧭 ' + esc(it.q) + '</p>' + (cnt ? '<p class="tiny">' + it.opts.map(function (o, j) { return esc(o) + ' ' + cnt[j] + '명'; }).join(' · ') + '</p>' : '') + '<ul class="plain">' + (li || '<li class="none">아직 없어요.</li>') + '</ul></section>';
+    var all = students(L.rows), mine = all.filter(function (s) { return s.cls === cc; }), PS = linePeriods();
+    var P = PS.filter(function (p) { return p.id === TS.lp; })[0] || PS[0];
+    h += '<nav class="ttabs sub">' + PS.map(function (p) { return '<button data-act="lper" data-p="' + p.id + '" class="' + (p.id === P.id ? 'on' : '') + '">' + p.label + '</button>'; }).join('') + '</nav>';
+    var cols = P.items.map(function (it) {
+      var k = it.k, li = '', n = 0, cnt = it.opts ? it.opts.map(function () { return 0; }) : null;
+      mine.forEach(function (s) { var t = lineText(s, P.id, k, it); if (!t) return; n++; if (cnt) { var v = s.think && s.think.deb && s.think.deb[P.id]; if (v && v.pick != null) cnt[v.pick]++; } li += '<li><b>' + esc(s.num) + ' ' + esc(s.name) + '</b> ' + t + '</li>'; });
+      return '<section class="lcol"><h4>' + esc(it.label) + ' <small>' + n + '명</small></h4><p class="tiny lq">🧭 ' + esc(it.q) + '</p>' + (cnt ? '<p class="tiny">' + it.opts.map(function (o, j) { return esc(o) + ' ' + cnt[j] + '명'; }).join(' · ') + '</p>' : '') + '<ul class="plain">' + (li || '<li class="none">아직 없어요.</li>') + '</ul></section>';
     });
     return h + '<div class="lcols" style="--n:' + cols.length + '">' + cols.join('') + '</div>';
   }
