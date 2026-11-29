@@ -442,7 +442,7 @@
     if (S.done[d.id][i]) return;
     S.done[d.id][i] = Date.now(); save();
     var st = d.steps[i]; mile('s.' + d.id + '.' + i, { exp: 4, presslab: 6, sim: 6, data: 10, vac: 10, pumpsim: 6, chain: 8, line: 6, booth: 6, gen: 8, debate: 4, reflect: 3, bigidea: 8 }[st.type] || 0);
-    if (st.stamp && d.std) award(d.std, st.stamp);
+    if (st.stamp && d.std && (!st.stampAll || d.steps.every(function (x, k) { return x.stamp !== st.stamp || S.done[d.id][k]; }))) award(d.std, st.stamp); // stampAll: 같은 도장 단계를 모두 마쳐야
     syncProgress();
   }
   var ROAD = ['관계 맺기', '집중하기', '조사하기', '조직하기', '일반화하기', '전이하기', '성찰하기']; // 개념기반 탐구 단계 (Marschall & French)
@@ -558,7 +558,7 @@
       var got = d.std ? ['see', 'meas', 'part'].map(function (x) { return stampHTML(d.std, x); }).join('') : '', ni = T.dests.indexOf(d) + 1, nd = T.dests[ni];
       body = '<div class="hero"><div class="hic">🏁</div><h1 class="s-title">' + d.place + ' 여행 끝!</h1>' + sumHTML(d) + (d.std ? '<p class="hsub">' + T.stds[d.std].short + ' 도장</p><div class="clr">' + got + '</div>' : '') + '<div class="btns ctr">' + (nd ? '<a class="btn yel" href="#d/' + nd.id + '/0">다음 여행지: ' + nd.icon + ' ' + nd.place + '</a>' : '') + '<a class="btn" href="#home">내 여권 보기</a></div></div>';
     }
-    else body += '<p class="s-kicker">' + kick + '</p>' + (st.stamp && d.std ? '<p class="goal" style="--c:' + T.kinds[st.stamp].color + '">' + (S.stamps[d.std] && S.stamps[d.std][st.stamp] ? '‘' + T.kinds[st.stamp].name + '’ 도장은 이미 받았어요 ✓' : '이 활동을 마치면 <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.') + '</p>' : '') + (st.note ? '<p class="note">' + st.note + '</p>' : '') + '<div id="stepbody">' + STEP[st.type](d, st, sl.si) + '</div>';
+    else body += '<p class="s-kicker">' + kick + '</p>' + (st.stamp && d.std ? '<p class="goal" style="--c:' + T.kinds[st.stamp].color + '">' + (S.stamps[d.std] && S.stamps[d.std][st.stamp] ? '‘' + T.kinds[st.stamp].name + '’ 도장은 이미 받았어요 ✓' : (st.stampAll ? (st.stampNote || '같은 도장이 걸린 활동을 모두 마치면') + ' <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.' : '이 활동을 마치면 <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.')) + '</p>' : '') + (st.note ? '<p class="note">' + st.note + '</p>' : '') + '<div id="stepbody">' + STEP[st.type](d, st, sl.si) + '</div>';
     app.innerHTML = '<div class="stage" style="--c:' + d.color + '" data-kind="' + sl.k + '" data-type="' + (st ? st.type : '') + '" data-si="' + (sl.si == null ? '' : sl.si) + '" data-j="' + (sl.j == null ? '' : sl.j) + '" data-id="' + (sl.id || '') + '">' +
       '<div class="stg-top"><a class="btn sm exit" href="#home">✕ 나가기</a><span class="ttl">' + d.icon + ' ' + d.period + ' · ' + d.place + '</span><span class="mtop" aria-label="모은 마일">🧳 <b id="mcount">' + S.miles + '</b></span><span class="num">' + (k + 1) + ' / ' + slides.length + '</span></div>' +
       '<div class="pbar"><i style="width:' + ((k + 1) / slides.length * 100).toFixed(1) + '%"></i></div>' +
