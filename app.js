@@ -451,7 +451,7 @@
     if (sl.k === 'card') return st && st.grp ? 2 : 1;
     if (sl.k === 'ex' || sl.k === 'labs' || sl.k === 'expa' || sl.k === 'expb') return 2;
     if (!st) return -1; var t = st.type;
-    if (t === 'presslab' || t === 'data' || t === 'vac' || t === 'exp' || t === 'booth') return 2; if (t === 'sim' || t === 'pumpsim' || t === 'chain') return 3; if (t === 'gen' || t === 'debate') return 4; if (t === 'line' || t === 'quiz' || t === 'exam' || t === 'bigidea') return 5; if (t === 'reflect') return 6; return -1;
+    if (t === 'presslab' || t === 'data' || t === 'vac' || t === 'exp' || t === 'booth' || t === 'pick') return 2; if (t === 'sim' || t === 'pumpsim' || t === 'chain') return 3; if (t === 'gen' || t === 'debate') return 4; if (t === 'line' || t === 'quiz' || t === 'exam' || t === 'bigidea') return 5; if (t === 'reflect') return 6; return -1;
   }
   function slStage(d, s) { return roadIdx(s, s.si != null ? d.steps[s.si] : null); }
   function grpName(d, s) { var st = s.si != null ? d.steps[s.si] : null; if (s.k === 'ex') return '생활 속 예'; if (s.k === 'labs') return '실험 목록'; if (st && st.grp) return st.grp; if (st && st.type === 'exp' && T.exps[st.code]) return T.exps[st.code].title; return st ? st.title : ''; }
@@ -1343,6 +1343,15 @@
   TODO.chain = '네 칸을 모두 골라 설명을 완성해요';
 
   // 여행 안내 한 줄
+  /* 먼저 할 실험 고르기: 두 팀이 서로 다른 실험부터 시작한다 */
+  function pickTarget(d, t) { var si = -1; d.steps.forEach(function (x, k) { if (si < 0 && x.type === t) si = k; }); return si; }
+  STEP.pick = function (d, st, i) {
+    return '<div class="card"><p class="prompt">' + st.prompt + '</p><div class="pickgo">' + st.opts.map(function (o) {
+      var si = pickTarget(d, o[1]), done = si >= 0 && DONE[o[1]] && DONE[o[1]](d, d.steps[si], si);
+      return '<button class="btn pickbtn' + (done ? ' ok' : '') + '" data-act="gostep" data-t="' + o[1] + '">' + (done ? '✓ ' : '') + esc(o[0]) + '<small>' + esc(o[2] || '') + '</small></button>';
+    }).join('') + '</div>' + (st.note ? '<p class="hint">' + st.note + '</p>' : '') + '</div>';
+  };
+  DONE.pick = function (d, st, i) { return !!S.seen[pfx(d, i) + 'pick']; };
   STEP.line = function (d, st) {
     var v = S.lines[d.id] || '', sn = CFG.SNORKL && CFG.SNORKL[d.id];
     return (st.video ? '<div class="card lvid"><p class="h4">🎬 입자로 들여다보기 · 높은 산의 과자 봉지</p><video src="' + st.video + '" controls playsinline preload="metadata" aria-label="높은 산에서 과자 봉지가 부푸는 까닭을 입자로 보여 주는 영상"></video></div>' : '') + '<div class="card"><p class="prompt">' + st.prompt + '</p><p class="words">꼭 넣을 말: ' + st.words.map(function (w) { return '<span class="w" data-w="' + w + '">' + w + '</span>'; }).join(' ') + '</p><textarea id="line" rows="4" maxlength="300" placeholder="여기에 써 보세요" aria-label="여행 안내 한 줄">' + esc(v) + '</textarea><div class="btns"><button class="btn pri" data-act="saveline">저장</button>' + (sn ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(sn) + '">스노클에서 말로 설명하기</a>' : '') + '</div><p class="tiny" id="linemsg">' + (v ? '저장되어 있어요. 고쳐서 다시 저장할 수 있어요.' : '15자 이상 써서 저장하면 완료돼요.') + '</p></div>' + (isT() && st.model ? '<div class="card gmodel tmodel"><p class="tiny">🎓 모범답안 (선생님 화면에서만 보여요)</p>' + modelHTML(st) + '</div>' : '');
@@ -1551,6 +1560,7 @@
     else if (act === 'lab') { S.lab.press[b.dataset.k] = b.dataset.v; drawLab(d, st, i); check(); }
     else if (act === 'labreplay') drawLab(d, st, i);
     else if (act === 'spart') { var DP = S.data[st.kind] = S.data[st.kind] || {}; DP.part = b.dataset.p; save(); document.querySelectorAll('.spart button').forEach(function (x3) { x3.classList.toggle('on', x3 === b); }); var sv = $('.svols'); if (sv) sv.className = 'svols part-' + DP.part; var sh = $('#sparthint'); if (sh) sh.remove(); chip(DP.part === 'e' ? '20, 18, 16 … 8 mL를 재요' : '20, 19, 17 … 7 mL를 재요'); }
+    else if (act === 'gostep') { var gd = cur.dest, gsi = pickTarget(gd, b.dataset.t), gx = -1; (cur.slides || []).forEach(function (q, x) { if (gx < 0 && q.si === gsi) gx = x; }); if (cur.step != null) S.seen[pfx(gd, cur.step) + 'pick'] = 1; save(); if (gx >= 0) location.hash = '#d/' + gd.id + '/' + gx; }
     else if (act === 'road') roadGo(+b.dataset.r);
     else if (act === 'roadg') slideGo(+b.dataset.t);
     else if (act === 'sblank') { b.classList.add('on'); b.removeAttribute('data-act'); if (!document.querySelector('.blank[data-act=sblank]')) { S.seen['sum.' + d.id] = 1; save(); mile('sum.' + d.id, 2); } }
