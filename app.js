@@ -1010,7 +1010,7 @@
       else if (ph === 'pull') { ph = 'pulled'; pushT = 0; paintBtns(); }
       if (ph === 'pulled') { pushT++; if (auto && pushT > 150) self.push(); }
       if (ph === 'push' && L === tL) { pushT++; if (pushT > 25) { ps.forEach(function (p) { if (p.r === 'p') { p.r = 'o'; p.x = (HB0 + HB1) / 2; p.y = PY0 + 4; p.vx = 0; p.vy = -1; } }); if (pushT > 40) { ph = 'idle'; B = false; strokes++; hist.push(nC()); paintBtns(); var S2 = S.lab.pump = S.lab.pump || { n: 0 }; S2.n++; save(); var ph0 = $('#pumphint'); if (ph0 && S2.n >= 3 && cur.dest) { var sd = cur.dest.steps[cur.sl.si]; ph0.parentNode.innerHTML = itemsHTML(cur.dest, sd, cur.sl.si, 'retry'); } check(); if (auto) { auto--; if (auto) setTimeout(function () { self.pull(); }, 300); } } } }
-      var px = CX1 + L, tb = Math.min(95, 18 * Math.pow(N0 / Math.max(4, nC()), 0.75)); // 처음엔 작게, 입자가 줄수록 크게 (눈에 잘 띄도록 실제보다 과장) br += (tb - br) * 0.05;
+      var px = CX1 + L, tb = Math.min(95, 18 * Math.pow(N0 / Math.max(4, nC()), 0.75)); br += (tb - br) * 0.05; // 처음엔 작게, 입자가 줄수록 크게 (눈에 잘 띄도록 실제보다 과장)
       ps.forEach(function (p) {
         p.x += p.vx * V0; p.y += p.vy * V0;
         if (p.r === 'c') {
@@ -1049,7 +1049,7 @@
       if (frame % 10 === 0) {
         var n = nC();
         $('#simst').textContent = { idle: strokes ? '펌프질 ' + strokes + '번 끝. 다시 손잡이를 당겨 보세요.' : '손잡이를 당겨 보세요.', pull: '당기는 중: 펌프 통이 넓어지고 밸브 ①이 열려요. 용기 속 입자 일부가 움직이다가 넓어진 펌프 통으로 들어가요.', pulled: '입자가 용기와 펌프 통에 고르게 퍼졌어요. 이제 손잡이를 밀어요.', push: '미는 중: 밸브 ①은 닫히고 밸브 ②가 열려요. 펌프 통에 들어온 입자가 바깥으로 나가요.' }[ph];
-        $('#simg').innerHTML = bar('용기 속 입자 수', n / N0 * 100, n + '개') + bar('용기 속 기압 (처음 1기압)', n / N0 * 100, (n / N0).toFixed(2) + ' 기압') + bar('용기 벽 충돌 횟수 (3초)', hits.length / 4, hits.length + '번') + bar('풍선 크기', br / 70 * 100, br < 40 ? '처음 정도' : br < 52 ? '커짐' : '많이 커짐');
+        $('#simg').innerHTML = bar('용기 속 입자 수', n / N0 * 100, n + '개') + bar('용기 속 기압 (처음 1기압)', n / N0 * 100, (n / N0).toFixed(2) + ' 기압') + bar('용기 벽 충돌 횟수 (3초)', hits.length / 4, hits.length + '번') + bar('풍선 크기', br / 95 * 100, br < 24 ? '처음 정도' : br < 45 ? '커짐' : '많이 커짐');
         var hb = $('#phist'); if (hb) hb.innerHTML = hist.map(function (v, k) { return '<div class="ph"><i style="height:' + Math.max(2, Math.round(v / N0 * 80)) + 'px"></i><b>' + v + '</b><span>' + (k ? k + '번' : '처음') + '</span></div>'; }).join('');
       }
       requestAnimationFrame(tick);
