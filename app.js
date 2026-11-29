@@ -1086,7 +1086,7 @@
     var sz = $('#szero'); if (sz) sz.disabled = SENS.state !== 'on' || SENS.atm;
     var tp = $('#stemp'); if (tp) tp.textContent = SENS.temp == null ? '' : '온도 ' + SENS.temp.toFixed(1) + ' ℃';
     document.querySelectorAll('[data-act=vrec]').forEach(function (b) { b.disabled = SENS.state !== 'on' || SENS.zero == null; });
-    var sdb = $('#sdbox'); if (sdb) sdb.hidden = SENS.state !== 'on';
+    var sdb = $('#sdbox'); if (sdb) { sdb.hidden = SENS.state !== 'on'; var lk = document.querySelector('#databox [data-act=lock]'); if (lk) { lk.classList.toggle('dim', SENS.state === 'on'); lk.title = SENS.state === 'on' ? '센서 연결을 먼저 끊어요' : ''; } }
     var c = $('#sconn'); if (c) { c.textContent = SENS.state === 'on' ? '내 차례 끝 · 연결 끊기' : '📡 센서 연결'; c.dataset.act = SENS.state === 'on' ? 'sdisc' : 'sconn'; }
     document.querySelectorAll('[data-act=srec]').forEach(function (b) { b.disabled = SENS.state !== 'on'; });
   }
@@ -1189,7 +1189,7 @@
         (K.units ? '<label>압력 단위<select id="dunit">' + K.units.map(function (x) { return '<option' + (x === D.unit ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' : '<label>부피 단위<input id="dunit" maxlength="8" value="' + esc(D.unit) + '"></label>') + '</div>' +
         '<table class="tbl in"><thead><tr><th>번호</th><th>' + K.cols[0] + ' (' + u[0] + ')</th><th>' + K.cols[1] + ' (' + u[1] + ')</th></tr></thead><tbody>' +
         D.rows.map(function (r, j) { return '<tr><td>' + (j + 1) + '</td><td><input inputmode="decimal" data-r="' + j + '" data-c="0" value="' + esc(r[0]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[0] + '"></td><td><input inputmode="decimal" data-r="' + j + '" data-c="1" value="' + esc(r[1]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[1] + '"></td></tr>'; }).join('') +
-        '</tbody></table>' + (kind === 'boyle' ? '<div class="sdbox" id="sdbox" hidden><p>📡 센서가 아직 <b>연결되어 있어요.</b> 다 쟀으면 그래프를 그리기 전에 먼저 연결을 끊어 주세요. 그래야 다음 친구가 연결할 수 있어요.</p><button class="btn sdbig" data-act="sdisc">🔌 내 차례 끝 · 센서 연결 끊기</button></div>' : '') + '<div class="btns"><button class="btn sm" data-act="addrow">줄 추가</button><button class="btn sm" data-act="sample">예시 자료로 연습</button><button class="btn pri" data-act="lock">표 완성 → 그래프 그리기</button></div><p class="tiny" id="dmsg">측정값을 4개 이상 입력해요.' + (kind === 'boyle' ? ' 센서로 재면 압력이 자동으로 들어가요.' : '') + ' 실험을 못 했다면 예시 자료로 연습할 수 있어요.</p></div>';
+        '</tbody></table>' + (kind === 'boyle' ? '<div class="sdbox" id="sdbox" hidden><p>📡 센서가 아직 <b>연결되어 있어요.</b> 다 쟀으면 이 버튼으로 연결을 끊어요. <b>연결을 끊어야 ‘표 완성 → 그래프 그리기’를 누를 수 있어요.</b> 그래야 다음 친구도 연결할 수 있어요.</p><button class="btn sdbig" data-act="sdisc">🔌 내 차례 끝 · 센서 연결 끊기</button></div>' : '') + '<div class="btns"><button class="btn sm" data-act="addrow">줄 추가</button><button class="btn sm" data-act="sample">예시 자료로 연습</button><button class="btn pri" data-act="lock">표 완성 → 그래프 그리기</button></div><p class="tiny" id="dmsg">측정값을 4개 이상 입력해요.' + (kind === 'boyle' ? ' 센서로 재면 압력이 자동으로 들어가요.' : '') + ' 실험을 못 했다면 예시 자료로 연습할 수 있어요.</p></div>';
       $('#databox').innerHTML = h; sPaint(); return;
     }
     var rows = validRows(D), xi = K.x, yi = K.y;
@@ -1597,9 +1597,9 @@
     else if (act === 'addrow') { readRows(st.kind); S.data[st.kind].rows.push(['', '']); save(); drawData(d, st, i); }
     else if (act === 'sample') { var K = KIND[st.kind], D = getData(st.kind); D.rows = K.sample.map(function (r) { return [String(r[0]), String(r[1])]; }); D.unit = K.sampleUnit; D.sample = true; save(); drawData(d, st, i); }
     else if (act === 'lock') {
+      if (SENS.state === 'on' && st.kind === 'boyle') { $('#dmsg').innerHTML = '<b class="warn">먼저 위의 ‘🔌 내 차례 끝 · 센서 연결 끊기’를 눌러요.</b> 연결을 끊어야 그래프를 그릴 수 있어요.'; var sb0 = $('#sdbox'); if (sb0 && sb0.scrollIntoView) sb0.scrollIntoView({ block: 'center' }); return; }
       readRows(st.kind); var D2 = S.data[st.kind], rows = validRows(D2);
       if (rows.length < 4) { $('#dmsg').innerHTML = '<b class="warn">숫자로 된 측정값이 4개 이상 필요해요.</b> 지금은 ' + rows.length + '개예요.'; return; }
-      if (SENS.state === 'on' && st.kind === 'boyle') { sDisconnect(); chip('센서 연결을 끊었어요'); }
       D2.locked = true; D2.gshow = 0; D2.placed = 0; D2.fails = 0; D2.missed = 0; D2.miss = null; D2.trendOK = 0; D2.trendPick = null; save(); if (!D2.sample && !D2.avg) sync(st.kind, { group: D2.group, unit: D2.unit, rows: rows, sample: false }); drawData(d, st, i); check(); var gmv = $('.dsplit') || $('#gmsg'); if (gmv && gmv.scrollIntoView) gmv.scrollIntoView({ block: 'start' });
     }
     else if (act === 'sclear') { if (!confirmBox(b, '한 번 더 누르면 내 측정값이 모두 지워져요')) return; var DC = S.data[st.kind]; DC.locked = false; DC.gshow = 0; DC.placed = 0; DC.sample = false; DC.avg = 0; DC.rows = []; DC.gather = null; DC.trendOK = 0; DC.trendPick = null; DC.miss = null; save(); sync(st.kind, { group: DC.group || '', unit: DC.unit, rows: [], sample: false }); drawData(d, st, i); check(); chip('지웠어요. 20 mL(1기압)부터 다시 재요'); }
