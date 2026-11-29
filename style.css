@@ -583,3 +583,6 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .lqbox .q { font-size: 18px; } .lqbox .fb { color: #1B1F3B; }
 .bigcard.lookup { padding: 26px 24px 20px; } .bigcard.lookup .luic { font-size: 48px; margin-bottom: 4px; }
 .bigcard.lookup .s-title { margin-bottom: 6px; } .bigcard.lookup .lqbox { margin-top: 12px; }
+.deb .cqtx { font-size: 24px; line-height: 1.5; }
+.deb .cqlab { font-size: 15px; }
+.dhl { color: #B23A12; background: #FFE8DC; padding: 0 .2em; border-radius: 6px; }
