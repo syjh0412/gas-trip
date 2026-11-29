@@ -508,7 +508,7 @@
     stepOrder(d).forEach(function (si) { var st = d.steps[si];
       if (st.type === 'predict') st.items.forEach(function (it, j) { a.push({ k: 'q', si: si, j: j, n: st.items.length }); });
       else if (st.type === 'cards') { st.cards.forEach(function (c, j) { a.push({ k: 'card', si: si, j: j, n: st.cards.length }); }); if (st.examples) a.push({ k: 'ex', si: si }); if (st.labs) a.push({ k: 'labs', si: si }); }
-      else if (st.type === 'quiz') st.ids.forEach(function (id, j) { a.push({ k: 'pq', si: si, j: j, id: id, n: st.ids.length }); });
+      else if (st.type === 'quiz' && !st.live) st.ids.forEach(function (id, j) { a.push({ k: 'pq', si: si, j: j, id: id, n: st.ids.length }); });
       else if (st.type === 'exp') { a.push({ k: 'expa', si: si }); a.push({ k: 'expb', si: si }); }
       else a.push({ k: 'whole', si: si });
     });
