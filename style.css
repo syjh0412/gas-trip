@@ -645,3 +645,8 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 .sypop p { margin: 0 0 10px; line-height: 1.5; }
 .sybar { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 900; background: #2F4BD8; color: #fff; font-weight: 800; padding: 6px 16px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
 .sybar[hidden] { display: none; }
+.vtab { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 20px; margin-top: 4px; }
+.vtab th, .vtab td { padding: 10px 12px; border-bottom: 2px solid #E3E7F5; text-align: left; vertical-align: middle; line-height: 1.6; }
+.vtab tr:first-child th { border-bottom: 3px solid #1B1F3B; }
+.vtab tr th:first-child { white-space: nowrap; color: #3B4BA8; font-size: 18px; width: 1%; }
+.vtab tr:last-child th, .vtab tr:last-child td { border-bottom: 0; }
