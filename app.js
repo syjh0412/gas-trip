@@ -201,7 +201,7 @@
   var cur = { dest: null, step: 0 }, sim = null;
   var LIVE_T = null;
   function route() {
-    clearInterval(LIVE_T);
+    clearInterval(LIVE_T); camBtnSync();
     if (sim) { sim.stop(); sim = null; }
     if (SENS.dev && !/^#d\/T[23]\//.test(location.hash)) sDisconnect();
     MCQ = {};
@@ -1938,5 +1938,58 @@
     }
   };
 
+
+  /* ---------- 실물화상기: 선생님 화면 어디서나 왼쪽 아래 버튼으로 카메라 화면을 크게 띄운다 ---------- */
+  var CAM = { on: false, stream: null, rot: 0, flip: false, zoom: 1, frozen: false };
+  function camEl() {
+    var ov = document.getElementById('camov'); if (ov) return ov;
+    var btn = document.createElement('button'); btn.id = 'cambtn'; btn.className = 'cambtn'; btn.type = 'button'; btn.textContent = '📷 실물화상기'; btn.hidden = true;
+    btn.addEventListener('click', function () { camOpen(); }); document.body.appendChild(btn);
+    ov = document.createElement('div'); ov.id = 'camov'; ov.className = 'camov'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '실물화상기 화면');
+    ov.innerHTML = '<div class="camstage"><video id="camvid" autoplay playsinline muted></video><p class="cammsg" id="cammsg"></p></div>' +
+      '<div class="cambar"><select id="camsel" aria-label="카메라 고르기"></select>' +
+      '<button type="button" data-cam="freeze">⏸ 멈추기</button><button type="button" data-cam="zin">＋ 확대</button><button type="button" data-cam="zout">－ 축소</button>' +
+      '<button type="button" data-cam="rot">↻ 돌리기</button><button type="button" data-cam="flip">⇋ 좌우 뒤집기</button><button type="button" data-cam="full">⛶ 전체 화면</button><button type="button" class="camclose" data-cam="close">✕ 닫기</button></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { var b = e.target.closest('[data-cam]'); if (!b) return; var a = b.dataset.cam, v = document.getElementById('camvid');
+      if (a === 'close') camClose();
+      else if (a === 'freeze') { CAM.frozen = !CAM.frozen; if (CAM.frozen) v.pause(); else v.play(); b.textContent = CAM.frozen ? '▶ 다시 보기' : '⏸ 멈추기'; }
+      else if (a === 'zin') { CAM.zoom = Math.min(4, CAM.zoom + 0.25); camXf(); } else if (a === 'zout') { CAM.zoom = Math.max(1, CAM.zoom - 0.25); camXf(); }
+      else if (a === 'rot') { CAM.rot = (CAM.rot + 90) % 360; camXf(); } else if (a === 'flip') { CAM.flip = !CAM.flip; camXf(); }
+      else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else if (ov.requestFullscreen) ov.requestFullscreen(); } });
+    var csel = ov.querySelector('#camsel'); if (csel) csel.addEventListener('change', function (e) { try { localStorage.setItem('gastrip.cam', e.target.value); } catch (x) {} camStart(e.target.value); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && CAM.on && !document.fullscreenElement) camClose(); });
+    return ov;
+  }
+  function camXf() { var v = document.getElementById('camvid'); if (v) v.style.transform = 'rotate(' + CAM.rot + 'deg) scale(' + (CAM.flip ? -CAM.zoom : CAM.zoom) + ',' + CAM.zoom + ')'; }
+  function camSay(t) { var m = document.getElementById('cammsg'); if (m) { m.textContent = t || ''; m.hidden = !t; } }
+  function camStop() { if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); }); CAM.stream = null; }
+  function camStart(id) {
+    camStop(); camSay('카메라를 켜는 중…');
+    var want = { video: id ? { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
+    return navigator.mediaDevices.getUserMedia(want).then(function (st) {
+      CAM.stream = st; var v = document.getElementById('camvid'); v.srcObject = st; CAM.frozen = false; camSay('');
+      var fb = document.querySelector('[data-cam="freeze"]'); if (fb) fb.textContent = '⏸ 멈추기';
+      return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+        var cams = ds.filter(function (d) { return d.kind === 'videoinput'; }), cur = st.getVideoTracks()[0].getSettings().deviceId, sel = document.getElementById('camsel');
+        sel.innerHTML = cams.map(function (d, j) { return '<option value="' + esc(d.deviceId) + '"' + (d.deviceId === cur ? ' selected' : '') + '>' + esc(d.label || ('카메라 ' + (j + 1))) + '</option>'; }).join('');
+        // 처음이고 카메라가 여럿이면 내장 카메라가 아닌 것(실물화상기)을 고른다
+        var saved = null; try { saved = localStorage.getItem('gastrip.cam'); } catch (x) {}
+        if (!id && !saved && cams.length > 1) { var ext = cams.filter(function (d) { return !/integrated|built-in|내장|facetime|front|user/i.test(d.label); }).pop(); if (ext && ext.deviceId !== cur) return camStart(ext.deviceId); }
+      });
+    }).catch(function (e) {
+      if (id) { try { localStorage.removeItem('gastrip.cam'); } catch (x) {} return camStart(null); }
+      camSay(e && e.name === 'NotAllowedError' ? '카메라 사용이 막혀 있어요. 주소창 왼쪽 자물쇠를 눌러 카메라를 ‘허용’으로 바꾼 뒤 다시 열어 주세요.' : e && e.name === 'NotReadableError' ? '다른 프로그램(실물화상기 앱, 줌 등)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 열어 주세요.' : e && e.name === 'NotFoundError' ? '카메라를 찾지 못했어요. 실물화상기 USB 연결을 확인해 주세요.' : '카메라를 켜지 못했어요. (' + (e && e.message || e) + ')');
+    });
+  }
+  function camOpen() {
+    var ov = camEl(); ov.hidden = false; CAM.on = true; document.body.classList.add('camopen');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camSay('이 브라우저에서는 카메라를 쓸 수 없어요. 크롬에서 열어 주세요.'); return; }
+    var saved = null; try { saved = localStorage.getItem('gastrip.cam'); } catch (x) {}
+    camStart(saved);
+  }
+  function camClose() { var ov = document.getElementById('camov'); if (ov) ov.hidden = true; CAM.on = false; camStop(); document.body.classList.remove('camopen'); if (document.fullscreenElement) document.exitFullscreen(); }
+  function camBtnSync() { camEl(); var b = document.getElementById('cambtn'); if (b) b.hidden = !(isT() && !isG()); if (!isT() && CAM.on) camClose(); }
+  window.addEventListener('hashchange', camBtnSync);
   route();
 })();
