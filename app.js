@@ -1411,8 +1411,8 @@
   STEP.debate = function (d, st) {
     var v = S.deb[d.id] || {}, ev = v.ok ? v.ev || [] : v.ev || [], EV = st.evidence;
     var ph = EV ? (v.pick === 1 ? '어떤 조건을 붙이면 되나요? 고른 근거와 이어서 한 줄로 써요.' : '고른 근거를 이어서 한 줄로 써요. 예: 값은 조금씩 달랐지만 …') : '왜냐하면 …';
-    return '<div class="card genq deb"><p class="cqlab">💬 생각 나누기 · 정답이 하나로 정해진 질문이 아니에요</p><p class="cqtx">' + st.q + '</p></div>' +
-      (st.graph ? '<div class="card"><div id="cg-class"><p class="tiny cnote">우리 반 그래프를 불러오는 중…</p></div><p class="tiny">이 그래프를 근거로 생각해 봐요.</p></div>' : '') +
+    return (st.graph ? '<div class="card"><div id="cg-class"><p class="tiny cnote">우리 반 그래프를 불러오는 중…</p></div></div>' : '') +
+      '<div class="card genq deb"><p class="cqlab">💬 생각 나누기 · 정답이 하나로 정해진 질문이 아니에요' + (st.graph ? ' · 위 그래프를 근거로 생각해 봐요' : '') + '</p><p class="cqtx">' + st.q + '</p></div>' +
       '<div class="card"><p class="h4">① 내 생각은?</p><div class="seg dseg">' + st.opts.map(function (o, j) { return '<button data-act="debpick" data-j="' + j + '" class="' + (v.pick === j ? 'on' : '') + '" aria-pressed="' + (v.pick === j) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
       (EV ? '<p class="h4">② 근거 고르기 <small class="tiny">(여러 개 골라도 돼요)</small></p><div class="evlist">' + EV.map(function (o, j) { var on = ev.indexOf(j) >= 0; return '<button data-act="debev" data-j="' + j + '" class="evbtn' + (on ? ' on' : '') + '" aria-pressed="' + on + '">' + (on ? '☑ ' : '☐ ') + esc(o) + '</button>'; }).join('') + '</div><p class="h4">③ 한 줄로 이어 쓰기</p><textarea id="debtx" rows="2" maxlength="200" placeholder="' + esc(ph) + '">' + esc(v.why || '') + '</textarea>'
         : '<p class="h4">그렇게 생각한 까닭 (근거가 된 실험이나 사례를 넣어요)</p><textarea id="debtx" rows="3" maxlength="300" placeholder="왜냐하면 …">' + esc(v.why || '') + '</textarea>') +
@@ -1421,7 +1421,7 @@
       (isT() && st.discuss ? '<div class="card tdisc"><p class="tiny">🗣️ 함께 따져 볼 답 · 다른 반 친구들이 쓴 답이에요 (이름은 가렸어요, 선생님 화면에서만 보여요)</p><ol>' + st.discuss.map(function (x) { return '<li><p class="dq">“' + esc(x[0]) + '”</p><p class="tiny">' + esc(x[1]) + '</p></li>'; }).join('') + '</ol></div>' : '') +
       (isT() && st.model ? '<div class="card gmodel tmodel"><p class="tiny">🎓 모범답안 (선생님 화면에서만 보여요)</p><p><b>예시 입장</b> ' + esc(st.modelPick || '') + '</p><p><b>까닭</b> “' + esc(st.model) + '”</p><p class="tiny">정답이 하나로 정해진 질문이 아니에요. 다른 입장이라도 실험 결과나 사례를 근거로 들고, 조건을 따져 말하면 잘한 답이에요.</p></div>' : '');
   };
-  AFTER.debate = function (d, st) { if (st.graph && $('#cg-class') && CFG.API_URL && S.profile) { getData(st.graph); classData(st.graph, 'class', true); } };
+  AFTER.debate = function (d, st) { if (st.graph && $('#cg-class') && CFG.API_URL && S.profile) { getData(st.graph); classData(st.graph, 'class', true, isT() ? (isGO() ? GCLS : String(TS.cls || TS.lcls || '1')) : null); } };
   DONE.debate = function (d, st) { return debOK(d, st); };
   TODO.debate = '내 생각을 고르고 까닭을 10자 이상 써서 저장해요';
 
@@ -1637,17 +1637,18 @@
   function readRows(kind) { var D = S.data[kind]; document.querySelectorAll('.tbl.in input').forEach(function (inp) { D.rows[+inp.dataset.r][+inp.dataset.c] = inp.value.trim().replace(',', '.'); }); var g = $('#dgroup'), u = $('#dunit'); if (g) D.group = g.value.trim(); if (u) D.unit = u.value.trim() || D.unit; D.sample = false; save(); }
   function quizScores() { var o = {}; Object.keys(S.ans).forEach(function (k) { if (k.indexOf('p.') === 0) o[k.slice(2)] = S.ans[k].first === T.pool[k.slice(2)].a ? 1 : 0; }); return o; }
   var PRACTICE = (CFG.PRACTICE_CLS || ['5']).map(String); // 연습용 반: 1학년 전체 그래프에서 뺀다(자기 반으로 볼 때는 보임)
-  function classData(kind, scope, noScroll) {
+  function classData(kind, scope, noScroll, clsOver) {
     var box = $('#cg-' + scope), msg = $('#cmsg'), say = function (t) { var m = box && box.querySelector('.cnote'); if (m) m.textContent = t; else if (box) box.innerHTML = '<p class="tiny cnote">' + t + '</p>'; else if (msg) msg.textContent = t; };
     if (!CFG.API_URL) { say('대표님이 ‘반 자료 모으기’를 켜면 다른 모둠의 점도 함께 볼 수 있어요.'); return; }
     say((scope === 'grade' ? '1학년 전체' : '우리 반') + ' 자료를 불러오는 중…');
-    apiGet({ cls: scope === 'grade' ? 'all' : S.profile.cls, key: kind }).then(function (res) {
-      var D = S.data[kind], K = KIND[kind], rows = validRows(D), grp = {};
-      (res.rows || []).forEach(function (r) { var v = r.val; if (!recOK(v, D)) return; if (scope === 'grade' && PRACTICE.indexOf(String(r.cls)) >= 0 && String(r.cls) !== String(S.profile.cls)) return; var c = scope === 'grade' ? String(r.cls) : String(S.profile.cls), g = v.group ? (gkey(v.group) || String(v.group)) : r.num + '번', id = c + '|' + g; (grp[id] = grp[id] || { cls: c, group: g, list: [], n: 0 }); grp[id].list = grp[id].list.concat(normRows(kind, v, D)); grp[id].n++; });
+    var myCls = clsOver || S.profile.cls;
+    apiGet({ cls: scope === 'grade' ? 'all' : myCls, key: kind }).then(function (res) {
+      var D = S.data[kind], K = KIND[kind], rows = clsOver ? [] : validRows(D), grp = {};
+      (res.rows || []).forEach(function (r) { var v = r.val; if (!recOK(v, D)) return; if (scope === 'grade' && PRACTICE.indexOf(String(r.cls)) >= 0 && String(r.cls) !== String(S.profile.cls)) return; var c = scope === 'grade' ? String(r.cls) : String(myCls), g = v.group ? (gkey(v.group) || String(v.group)) : r.num + '번', id = c + '|' + g; (grp[id] = grp[id] || { cls: c, group: g, list: [], n: 0 }); grp[id].list = grp[id].list.concat(normRows(kind, v, D)); grp[id].n++; });
       var ids = Object.keys(grp).sort(function (a, b) { var A = grp[a], B = grp[b]; return (A.cls - B.cls) || (parseFloat(A.group) - parseFloat(B.group)) || (A.group < B.group ? -1 : 1); });
       if (!ids.length) { say('아직 올라온 자료가 없어요.'); return; }
       var classes = []; ids.forEach(function (id) { if (classes.indexOf(grp[id].cls) < 0) classes.push(grp[id].cls); });
-      var series = ids.map(function (id, j) { var G = grp[id], col = scope === 'grade' ? GCOL[classes.indexOf(G.cls) % GCOL.length] : GCOL[j % GCOL.length], me = G.cls === String(S.profile.cls) && G.group === gkey(D.group);
+      var series = ids.map(function (id, j) { var G = grp[id], col = scope === 'grade' ? GCOL[classes.indexOf(G.cls) % GCOL.length] : GCOL[j % GCOL.length], me = !clsOver && G.cls === String(S.profile.cls) && G.group === gkey(D.group);
         return { rows: scope === 'grade' ? avgRows(kind, G.list).map(function (r) { return [r[0], r[1]]; }) : G.list.map(function (r) { return [+r[0], +r[1]]; }), color: col, label: scope === 'grade' ? G.cls + '반 ' + G.group + '모둠' : G.group + '모둠' + (me ? '(우리)' : ''), n: G.n, me: me }; });
       var all = rows.concat.apply(rows, series.map(function (sr) { return sr.rows; }));
       graphSVG.extra = { trend: !!D.trendOK }; var cg = box; cg.innerHTML = '<h4 class="gh4">' + (scope === 'grade' ? '🏫 1학년 전체 그래프 <small>모둠 평균 · 반마다 다른 색</small>' : '👫 우리 반 그래프 <small>학생 한 명 한 명의 점 · 모둠마다 다른 색</small>') + '</h4><div class="gwrap gwrap3">' + graphSVG(axes(all, K.x, K.y, kind), rows, K.x, K.y, rows.length, kind, K, units(kind, D), true, series).replace('id="gsvg"', 'id="gsvg-' + scope + '"') + '</div><div class="clegend"></div><p class="tiny cnote"></p>'; var leg = cg.querySelector('.clegend'), pair = cg.parentNode; if (!noScroll && pair && pair.scrollIntoView) pair.scrollIntoView({ block: 'start' });
