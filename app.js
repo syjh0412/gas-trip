@@ -558,7 +558,7 @@
       var got = d.std ? ['see', 'meas', 'part'].map(function (x) { return stampHTML(d.std, x); }).join('') : '', ni = T.dests.indexOf(d) + 1, nd = T.dests[ni];
       body = '<div class="hero"><div class="hic">🏁</div><h1 class="s-title">' + d.place + ' 여행 끝!</h1>' + sumHTML(d) + (d.std ? '<p class="hsub">' + T.stds[d.std].short + ' 도장</p><div class="clr">' + got + '</div>' : '') + '<div class="btns ctr">' + (nd ? '<a class="btn yel" href="#d/' + nd.id + '/0">다음 여행지: ' + nd.icon + ' ' + nd.place + '</a>' : '') + '<a class="btn" href="#home">내 여권 보기</a></div></div>';
     }
-    else body += '<p class="s-kicker">' + kick + '</p>' + (st.stamp && d.std ? '<p class="goal" style="--c:' + T.kinds[st.stamp].color + '">' + (S.stamps[d.std] && S.stamps[d.std][st.stamp] ? '‘' + T.kinds[st.stamp].name + '’ 도장은 이미 받았어요 ✓' : (st.stampAll ? (st.stampNote || '같은 도장이 걸린 활동을 모두 마치면') + ' <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.' : '이 활동을 마치면 <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.')) + '</p>' : '') + (st.note ? '<p class="note">' + st.note + '</p>' : '') + '<div id="stepbody">' + STEP[st.type](d, st, sl.si) + '</div>';
+    else body += expSwitch(d, st) + '<p class="s-kicker">' + kick + '</p>' + (st.stamp && d.std ? '<p class="goal" style="--c:' + T.kinds[st.stamp].color + '">' + (S.stamps[d.std] && S.stamps[d.std][st.stamp] ? '‘' + T.kinds[st.stamp].name + '’ 도장은 이미 받았어요 ✓' : (st.stampAll ? (st.stampNote || '같은 도장이 걸린 활동을 모두 마치면') + ' <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.' : '이 활동을 마치면 <b>‘' + T.kinds[st.stamp].name + '’ 도장</b>을 받아요.')) + '</p>' : '') + (st.note ? '<p class="note">' + st.note + '</p>' : '') + '<div id="stepbody">' + STEP[st.type](d, st, sl.si) + '</div>';
     app.innerHTML = '<div class="stage" style="--c:' + d.color + '" data-kind="' + sl.k + '" data-type="' + (st ? st.type : '') + '" data-si="' + (sl.si == null ? '' : sl.si) + '" data-j="' + (sl.j == null ? '' : sl.j) + '" data-id="' + (sl.id || '') + '">' +
       '<div class="stg-top"><a class="btn sm exit" href="#home">✕ 나가기</a><span class="ttl">' + d.icon + ' ' + d.period + ' · ' + d.place + '</span><span class="mtop" aria-label="모은 마일">🧳 <b id="mcount">' + S.miles + '</b></span><span class="num">' + (k + 1) + ' / ' + slides.length + '</span></div>' +
       '<div class="pbar"><i style="width:' + ((k + 1) / slides.length * 100).toFixed(1) + '%"></i></div>' +
@@ -1352,6 +1352,11 @@
 
   // 여행 안내 한 줄
   /* 먼저 할 실험 고르기: 두 팀이 서로 다른 실험부터 시작한다 */
+  function expSwitch(d, st) { // 3차시 '실험하기': 주사기·감압 용기 측정을 두 버튼으로 오간다
+    if ((st.type !== 'data' && st.type !== 'vac') || !d.steps.some(function (x) { return x.type === 'pick'; })) return '';
+    return '<div class="seg expsw">' + [['data', '💉 주사기 실험'], ['vac', '🎈 감압 용기 실험']].map(function (o) { var si = pickTarget(d, o[0]), ok = si >= 0 && DONE[o[0]](d, d.steps[si], si);
+      return '<button type="button" data-act="goexp" data-t="' + o[0] + '" class="' + (st.type === o[0] ? 'on' : '') + '">' + o[1] + (ok ? ' ✓' : '') + '</button>'; }).join('') + '</div>';
+  }
   function pickTarget(d, t) { var si = -1; d.steps.forEach(function (x, k) { if (si < 0 && x.type === t) si = k; }); return si; }
   STEP.pick = function (d, st, i) {
     var tm = teamOf(d), nums = []; for (var n = 1; n <= (st.teams || 8); n++) nums.push(n);
@@ -1579,6 +1584,7 @@
     else if (act === 'labreplay') drawLab(d, st, i);
     else if (act === 'spart') { var DP = S.data[st.kind] = S.data[st.kind] || {}; DP.part = b.dataset.p; save(); document.querySelectorAll('.spart button').forEach(function (x3) { x3.classList.toggle('on', x3 === b); }); var sv = $('.svols'); if (sv) sv.className = 'svols part-' + DP.part; var sh = $('#sparthint'); if (sh) sh.remove(); chip(DP.part === 'e' ? '20, 18, 16 … 8 mL를 재요' : '20, 19, 17 … 7 mL를 재요'); }
     else if (act === 'team') { var td = cur.dest; S.team = S.team || {}; S.team[td.id] = b.dataset.n; teamFix(td); chip(b.dataset.n + '모둠으로 정했어요'); $('#stepbody').innerHTML = STEP.pick(td, td.steps[cur.step], cur.step); }
+    else if (act === 'goexp') { var ed = cur.dest, esi = pickTarget(ed, b.dataset.t), ex = -1; (cur.slides || []).forEach(function (q, x) { if (ex < 0 && q.si === esi) ex = x; }); if (ex >= 0) location.hash = '#d/' + ed.id + '/' + ex; }
     else if (act === 'gostep') { var gd = cur.dest, gsi = pickTarget(gd, b.dataset.t), gx = -1; (cur.slides || []).forEach(function (q, x) { if (gx < 0 && q.si === gsi) gx = x; }); if (cur.step != null) S.seen[pfx(gd, cur.step) + 'pick'] = 1; save(); if (gx >= 0) location.hash = '#d/' + gd.id + '/' + gx; }
     else if (act === 'road') roadGo(+b.dataset.r);
     else if (act === 'roadg') slideGo(+b.dataset.t);
@@ -2027,7 +2033,7 @@
     [].forEach.call(document.querySelectorAll('#govov [data-gov="boyle"], #govov [data-gov="vac"]'), function (x) { x.classList.toggle('on', x.dataset.gov === TG.exp); }); }
   function govOpen() {
     var ov = govEl(), g = govDest(); if (!TS.cls) TS.cls = (S.profile && /^[1-9]\d?$/.test(String(S.profile.cls)) && S.profile.cls !== '0') ? String(S.profile.cls) : '1';
-    var sl = g && cur.slides && cur.slides[g.si], st = sl && sl.si != null ? g.d.steps[sl.si] : null, k = st && (st.kind === 'vac' || st.graph === 'vac' || /감압/.test(st.grp || '')) ? 'vac' : st && (st.kind === 'boyle' || st.graph === 'boyle' || /주사기/.test(st.grp || '')) ? 'boyle' : TG.exp; // 지금 보고 있는 실험 쪽을 먼저 연다
+    var sl = g && cur.slides && cur.slides[g.si], st = sl && sl.si != null ? g.d.steps[sl.si] : null, k = st && (st.type === 'vac' || st.kind === 'vac' || st.graph === 'vac' || /감압/.test(st.grp || '')) ? 'vac' : st && (st.kind === 'boyle' || st.graph === 'boyle' || /주사기/.test(st.grp || '')) ? 'boyle' : TG.exp; // 지금 보고 있는 실험 쪽을 먼저 연다
     if (k !== TG.exp) { TG.exp = k; TG.rows = null; TG.prev = {}; }
     ov.querySelector('#govcls').value = TS.cls; ov.hidden = false; GOV.on = true; document.body.classList.add('govopen');
     govPaint(); tgFetch(); clearInterval(GOV.t); GOV.t = setInterval(tgFetch, 3000);

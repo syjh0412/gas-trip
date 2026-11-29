@@ -549,3 +549,4 @@ main.teacher.wide { max-width: 1500px; }
 /* 수업 화면 아래 '이전/다음' 줄을 가리지 않도록 그 위로 올린다 */
 body:has(.foot) .cambtn, body:has(.stg-nav) .cambtn { bottom: 104px; }
 body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
+.expsw { margin: 0 0 14px; } .expsw button { font-size: 17px; min-height: 52px; cursor: pointer; }
