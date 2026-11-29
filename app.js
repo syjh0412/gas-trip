@@ -1530,9 +1530,7 @@
   function qzBeat() { // 문제가 떠 있는 동안 가벼운 박자 · 마지막 5초는 째깍 소리
     var st = QZ.st; if (!st || st.ph !== 'q' || !$('#qzbox') || !qzHost()) { clearInterval(QZA.beat); QZA.beat = null; return; }
     var left = QZ_SEC - (Date.now() - (st.t || st.at)) / 1000, k = QZA.step++ % 8;
-    if (left <= 5 && left > 0) { var s5 = Math.ceil(left); if (s5 !== QZA.last5) { QZA.last5 = s5; qzTone(1200, 0.08, 'square', 0.12); } return; }
-    if (k === 0 || k === 4) qzTone(110, 0.18, 'sine', 0.28); if (k === 2 || k === 6) qzHat(0.06); if (k % 2) qzHat(0.025);
-    if (k === 0) qzTone([262, 294, 330, 294][Math.floor(QZA.step / 8) % 4], 0.22, 'triangle', 0.05);
+    if (left <= 5 && left > 0) { var s5 = Math.ceil(left); if (s5 !== QZA.last5) { QZA.last5 = s5; qzTone(880, 0.12, 'sine', 0.09); } } // 배경 음악은 없이, 마지막 5초만 부드럽게 똑딱
   }
   function qzSndWatch(st, cnt) { // 단계가 바뀌거나 응답이 늘면 한 번씩 소리를 낸다
     if (!qzHost() || !st) return; var key = st.run + '.' + st.qi + '.' + st.ph;
