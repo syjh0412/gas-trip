@@ -1490,6 +1490,7 @@
   var QZC = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], QZS = ['▲', '◆', '●', '■'], QZ_SEC = 20;
   function qzStop() { clearInterval(QZ.t); QZ.t = null; }
   window.addEventListener('hashchange', qzStop);
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'qzcls') TS.qcls = e.target.value.trim(); });
   function qzHost() { return isTP(); }
   function qzCls() { return qzHost() ? String(TS.qcls || TS.cls || '1') : String((S.profile && S.profile.cls) || ''); }
   function qzPts(item, a) { if (!a || a.c !== item.a) return 0; return Math.round(1000 - 500 * Math.min(a.ms, QZ_SEC * 1000) / (QZ_SEC * 1000)); }
@@ -1541,6 +1542,7 @@
   }
   function qzDrawHost(box, st, on, n) {
     var cls = qzCls(), bar = '<div class="qzbar"><label class="tgcls">반 <input id="qzcls" inputmode="numeric" maxlength="2" value="' + esc(cls) + '"' + (on ? ' disabled' : '') + '></label>';
+    if (!on && box.dataset.idle === '1' && $('#qzcls')) return; box.dataset.idle = on ? '0' : '1'; // 시작 전 화면은 다시 그리지 않는다(반 칸 입력 중)
     if (!on) { box.innerHTML = '<div class="card qzhost">' + bar + '<button class="btn pri" data-act="qzgo">▶ 다 함께 퀴즈 시작</button></div><p class="tiny">시작하면 이 반 학생들 화면에 1번 문제가 나와요. 문제마다 ' + QZ_SEC + '초, 빨리 맞힐수록 점수가 커요(최고 1000점).</p></div>'; return; }
     var item = st.ph === 'end' ? null : qzItem(st.qi), ans = QZ.res.filter(function (r) { return r.a && r.a[st.qi]; }), cnt = [0, 0, 0, 0];
     ans.forEach(function (r) { var c = r.a[st.qi].c; if (c >= 0 && c < 4) cnt[c]++; });
