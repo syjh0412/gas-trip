@@ -1502,6 +1502,7 @@
       var rv = '<div class="card qzrev"><p class="h4">🔁 퀴즈 전에 오늘 배운 것 복습</p><div class="qzrvg">' + st.review.map(function (x) {
         return '<div class="qzrvc rc-' + x.c + '"><p class="rvh">' + x.h + '</p>' + (x.fig ? '<div class="rvfig">' + figSVG(x.fig) + '</div>' : '') +
           (x.lines ? '<ul class="rvl">' + x.lines.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</ul>' : '') +
+          (x.vars ? '<div class="rvv">' + x.vars.map(function (r) { return '<span class="rvk">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>' : '') +
           (x.flow ? '<div class="rvf">' + x.flow.map(function (f) { return '<span>' + f + '</span>'; }).join('<i>→</i>') + '</div>' : '') +
           (x.ox ? x.ox.map(function (o) { return '<p class="rvox"><b class="oxm">' + o[0] + '</b> ' + o[1] + '</p>'; }).join('') : '') +
           (x.note ? '<p class="rvn">' + x.note + '</p>' : '') + '</div>';
