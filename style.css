@@ -557,3 +557,6 @@ body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .btn.dim { opacity: .4; }
 .hvre { position: absolute; left: 10px; bottom: 10px; border: 2px solid #1B1F3B; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 700; background: #FFD43B; color: #1B1F3B; cursor: pointer; box-shadow: 0 3px 0 #1B1F3B; } .hvre[hidden] { display: none; }
 .dcard.glock { opacity: .5; cursor: not-allowed; }
+.kw { font-weight: 800; padding: 0 .3em; border-radius: 8px; white-space: nowrap; }
+.kws { color: #1F3FBF; background: #E3E9FF; }
+.kwv { color: #B23A12; background: #FFE8DC; }
