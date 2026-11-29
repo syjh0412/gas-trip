@@ -204,6 +204,7 @@
   var cur = { dest: null, step: 0 }, sim = null;
   var LIVE_T = null;
   function route() {
+    if (typeof qzLive === 'function' && cur && cur.dest && qzLive() && location.hash !== '#d/' + cur.dest.id + '/' + cur.slide) { location.replace('#d/' + cur.dest.id + '/' + cur.slide); toast('<p>🎮 다 함께 퀴즈가 끝날 때까지 이 화면에 있어요.</p>'); return; }
     clearInterval(LIVE_T); camBtnSync();
     if (sim) { sim.stop(); sim = null; }
     if (SENS.dev && !/^#d\/T[23]\//.test(location.hash)) sDisconnect();
@@ -583,6 +584,7 @@
   function go(dir) {
     var d = cur.dest; if (!d || $('.celeb')) return;
     if (dir > 0 && cur.locked) { toast('<p>🔒 ' + cur.why + '</p>'); return; }
+    if (qzLive()) { toast('<p>🎮 다 함께 퀴즈가 끝날 때까지 이 화면에 있어요.</p>'); return; } // 퀴즈 중에는 학생이 다른 장으로 가지 못한다
     var ni = cur.slide + dir; if (ni < 0) return;
     if (ni >= cur.slides.length) { location.hash = '#home'; return; }
     location.replace('#d/' + d.id + '/' + ni);
@@ -1514,6 +1516,7 @@
   /* ---------- 다 함께 퀴즈 (카훗처럼): 선생님이 문제를 내보내고, 학생이 답하고, 빠르고 정확할수록 점수가 쌓인다 ---------- */
   var QZ = { t: null, st: null, d: null, q: null, seen: {}, res: [], busy: 0, auto: '' };
   var QZC = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], QZS = ['▲', '◆', '●', '■'], QZ_SEC = 20;
+  function qzLive() { return !qzHost() && !!$('#qzbox') && !!(QZ.st && QZ.st.ph && QZ.st.ph !== 'off'); }
   function qzStop() { clearInterval(QZ.t); QZ.t = null; }
   // 화면을 떠나면 qzPoll이 #qzbox가 없는 것을 보고 스스로 멈춘다
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'qzcls') TS.qcls = e.target.value.trim(); });
@@ -1548,6 +1551,7 @@
     var box = $('#qzbox'), solo = $('#qzsolo'); if (!box || !QZ.q) return;
     var st = QZ.st, on = st && st.ph && st.ph !== 'off', n = QZ.q.ids.length;
     if (solo) solo.hidden = !!on;
+    ['#next', '.stg-nav .prev'].forEach(function (q) { var nb = $(q); if (nb && !qzHost()) { nb.classList.toggle('lock', !!on); nb.setAttribute('aria-disabled', String(!!on)); } });
     if (!on && QZ.wasOn && !qzHost()) { QZ.wasOn = false; var y0 = window.scrollY; rerender(); window.scrollTo(0, y0); return; } QZ.wasOn = !!on; // 퀴즈가 닫히면 '다시 풀어 보기'를 보이게 다시 그린다
     if (qzHost()) return qzDrawHost(box, st, on, n);
     var sig = JSON.stringify([st, st && S.qz && S.qz[st.run]]); if (sig === QZ.sig && box.innerHTML) return; QZ.sig = sig; // 같은 화면을 다시 그리지 않는다(누르는 중에 버튼이 바뀌지 않게)
