@@ -1481,9 +1481,79 @@
   // 연습 문제
   STEP.quiz = function (d, st, i) {
     var h = st.ids.map(function (id, j) { return mcq('p.' + id, T.pool[id], 'quiz', j + 1); }).join('');
-    return h + '<div id="qsum"></div>';
+    return (st.live && CFG.API_URL ? '<div id="qzbox"></div>' : '') + '<div id="qzsolo">' + h + '<div id="qsum"></div></div>';
   };
-  AFTER.quiz = function (d, st) { quizSum(st); };
+  AFTER.quiz = function (d, st) { quizSum(st); if (st.live && CFG.API_URL) qzStart(d, st); };
+
+  /* ---------- 다 함께 퀴즈 (카훗처럼): 선생님이 문제를 내보내고, 학생이 답하고, 빠르고 정확할수록 점수가 쌓인다 ---------- */
+  var QZ = { t: null, st: null, d: null, q: null, seen: {}, res: [], busy: 0, auto: '' };
+  var QZC = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], QZS = ['▲', '◆', '●', '■'], QZ_SEC = 20;
+  function qzStop() { clearInterval(QZ.t); QZ.t = null; }
+  window.addEventListener('hashchange', qzStop);
+  function qzHost() { return isTP(); }
+  function qzCls() { return qzHost() ? String(TS.qcls || TS.cls || '1') : String((S.profile && S.profile.cls) || ''); }
+  function qzPts(item, a) { if (!a || a.c !== item.a) return 0; return Math.round(1000 - 500 * Math.min(a.ms, QZ_SEC * 1000) / (QZ_SEC * 1000)); }
+  function qzItem(qi) { return T.pool[QZ.q.ids[qi]]; }
+  function qzOpt(item, o, i, extra) { return '<button class="qzopt" style="--qc:' + QZC[i % 4] + '"' + (extra || '') + '><span class="qzsh">' + QZS[i % 4] + '</span><span class="qzot">' + (o.fig ? figSVG(o.fig, item.fx, item.fy) : esc(o)) + '</span></button>'; }
+  function qzStart(d, st) {
+    qzStop(); QZ.d = d; QZ.q = st; QZ.auto = '';
+    if (!qzHost() && (!S.profile || S.profile.cls === '0')) return; // 참관·교사 미리보기 학생 화면은 혼자 풀기
+    QZ.sig = ''; var tick = function () { qzPoll(); }; tick(); QZ.t = setInterval(tick, qzHost() ? 1500 : 2000);
+  }
+  function qzPoll() {
+    if (QZ.busy) return; QZ.busy = 1; var cls = qzCls();
+    var jobs = [tpost({ action: 'qzget', cls: cls })];
+    if (qzHost() && QZ.st && QZ.st.run) jobs.push(tpost({ action: 'qzres', pin: sessionStorage.getItem('gastrip.tpin'), cls: cls, run: QZ.st.run }));
+    Promise.all(jobs).then(function (r) {
+      QZ.busy = 0; if (!$('#qzbox')) return qzStop();
+      var ns = r[0] && r[0].st || null; if (!qzHost() || !QZ.st || (ns && ns.at >= (QZ.st.at || 0))) QZ.st = ns;
+      if (r[1] && r[1].rows) QZ.res = r[1].rows;
+      qzDraw();
+    }).catch(function () { QZ.busy = 0; });
+  }
+  function qzSet(st) { st.at = Date.now(); QZ.st = st; qzDraw(); return tpost({ action: 'qzset', pin: sessionStorage.getItem('gastrip.tpin'), cls: qzCls(), st: st }).then(function (r) { if (r && r.error) chip(r.error); }).catch(function () { chip('퀴즈를 보내지 못했어요. 다시 눌러 보세요.'); }); }
+  function qzScores() { // 교사 화면: 학생마다 총점
+    var n = QZ.q.ids.length; return QZ.res.map(function (r) { var t = 0, a = r.a || {}; for (var k = 0; k < n; k++) t += qzPts(qzItem(k), a[k]); return { num: r.num, name: r.name, score: t }; })
+      .sort(function (x, y) { return y.score - x.score || x.num - y.num; });
+  }
+  function qzBoard(list, n) { return '<ol class="qzrank">' + list.slice(0, n).map(function (x, k) { return '<li class="r' + (k + 1) + '"><span class="qzrk">' + (k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1)) + '</span><b>' + esc(x.name || (x.num + '번')) + '</b><span class="qzsc">' + x.score + '점</span></li>'; }).join('') + '</ol>'; }
+  function qzDraw() {
+    var box = $('#qzbox'), solo = $('#qzsolo'); if (!box || !QZ.q) return;
+    var st = QZ.st, on = st && st.ph && st.ph !== 'off', n = QZ.q.ids.length;
+    if (solo) solo.hidden = !!on;
+    if (qzHost()) return qzDrawHost(box, st, on, n);
+    var sig = JSON.stringify([st, st && S.qz && S.qz[st.run]]); if (sig === QZ.sig && box.innerHTML) return; QZ.sig = sig; // 같은 화면을 다시 그리지 않는다(누르는 중에 버튼이 바뀌지 않게)
+    if (!on) { box.innerHTML = '<div class="card qzwait"><p>🎮 선생님이 <b>다 함께 퀴즈</b>를 시작하면 여기에 문제가 나와요. 지금은 아래 문제를 혼자 풀어 봐도 돼요.</p></div>'; return; }
+    var my = (S.qz = S.qz || {})[st.run] = S.qz[st.run] || {}, tot = 0; for (var k = 0; k < n; k++) tot += qzPts(qzItem(k), my[k]);
+    var head = '<div class="qzhead"><span>🎮 다 함께 퀴즈</span><span>' + (st.ph === 'end' ? '끝' : (st.qi + 1) + ' / ' + n) + '</span><span class="qzme">내 점수 <b>' + tot + '</b></span></div>';
+    if (st.ph === 'end') {
+      var bd = st.board || [], me = -1; bd.forEach(function (x, k) { if (String(x.num) === String(S.profile.num)) me = k; });
+      box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzbig">🏁 퀴즈 끝!</p><p class="qzbig2">내 점수 <b>' + tot + '점</b>' + (me >= 0 ? ' · 우리 반 <b>' + (me + 1) + '등</b>' : '') + '</p>' + qzBoard(bd, 3) + '<p class="tiny">틀린 문제는 아래에서 다시 풀어 볼 수 있어요.</p></div>'; return;
+    }
+    var item = qzItem(st.qi), a = my[st.qi], sk = st.run + '.' + st.qi;
+    if (!QZ.seen[sk]) QZ.seen[sk] = Date.now();
+    if (st.ph === 'q') {
+      if (a) { box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzq">' + esc(item.q) + '</p><p class="qzbig">✅ 답을 냈어요!</p><p class="tiny">선생님이 정답을 공개할 때까지 기다려요.</p></div>'; return; }
+      box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzq">' + esc(item.q) + '</p><div class="qzopts">' + item.opts.map(function (o, i) { return qzOpt(item, o, i, ' data-act="qzpick" data-i="' + i + '"'); }).join('') + '</div></div>'; return;
+    }
+    var ok = a && a.c === item.a, pts = qzPts(item, a);
+    box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzq">' + esc(item.q) + '</p><p class="qzbig ' + (ok ? 'ok' : 'no') + '">' + (!a ? '⏰ 답을 내지 못했어요' : ok ? '🎉 정답! +' + pts + '점' : '😢 아쉬워요') + '</p><p class="qzans">정답 ' + '①②③④'[item.a] + (item.opts[item.a].fig ? '' : ' ' + esc(item.opts[item.a])) + '</p><div class="qzex">💡 ' + esc(item.ex) + '</div></div>';
+  }
+  function qzDrawHost(box, st, on, n) {
+    var cls = qzCls(), bar = '<div class="qzbar"><label class="tgcls">반 <input id="qzcls" inputmode="numeric" maxlength="2" value="' + esc(cls) + '"' + (on ? ' disabled' : '') + '></label>';
+    if (!on) { box.innerHTML = '<div class="card qzhost">' + bar + '<button class="btn pri" data-act="qzgo">▶ 다 함께 퀴즈 시작</button></div><p class="tiny">시작하면 이 반 학생들 화면에 1번 문제가 나와요. 문제마다 ' + QZ_SEC + '초, 빨리 맞힐수록 점수가 커요(최고 1000점).</p></div>'; return; }
+    var item = st.ph === 'end' ? null : qzItem(st.qi), ans = QZ.res.filter(function (r) { return r.a && r.a[st.qi]; }), cnt = [0, 0, 0, 0];
+    ans.forEach(function (r) { var c = r.a[st.qi].c; if (c >= 0 && c < 4) cnt[c]++; });
+    var ctl = st.ph === 'q' ? '<button class="btn pri" data-act="qzrev">정답 공개</button>' : st.ph === 'rev' ? (st.qi + 1 < n ? '<button class="btn pri" data-act="qznext">다음 문제 ▶</button>' : '<button class="btn pri" data-act="qzend">🏁 최종 순위</button>') : '';
+    bar += '<span class="qzprog">' + (st.ph === 'end' ? '최종 순위' : (st.qi + 1) + ' / ' + n + ' 문제') + '</span><span class="qzcnt">응답 <b>' + (st.ph === 'end' ? QZ.res.length : ans.length) + '</b>명</span>' + ctl + '<button class="btn sm" data-act="qzoff">퀴즈 닫기</button></div>';
+    if (st.ph === 'end') { var sc = qzScores(); box.innerHTML = '<div class="card qzhost">' + bar + '<p class="qzbig">🏆 최종 순위</p>' + (sc.length ? qzBoard(sc, 10) : '<p class="tiny">아직 답한 학생이 없어요.</p>') + '</div>'; return; }
+    var left = Math.max(0, QZ_SEC - Math.floor((Date.now() - (st.t || st.at)) / 1000));
+    if (st.ph === 'q' && left === 0 && QZ.auto !== st.run + '.' + st.qi) { QZ.auto = st.run + '.' + st.qi; setTimeout(function () { if (QZ.st && QZ.st.ph === 'q') qzSet({ run: st.run, qi: st.qi, ph: 'rev', t: st.t }); }, 50); }
+    var rev = st.ph === 'rev', mx = Math.max(1, Math.max.apply(null, cnt));
+    box.innerHTML = '<div class="card qzhost">' + bar + '<div class="qzstage"><p class="qzq big">' + esc(item.q) + '</p>' + (st.ph === 'q' ? '<div class="qztime"><b>' + left + '</b>초</div>' : '') + '</div><div class="qzopts host">' + item.opts.map(function (o, i) {
+      return qzOpt(item, o, i, ' disabled' + (rev ? ' data-rev="' + (i === item.a ? 'ok' : 'no') + '"' : '')).replace('</button>', rev ? '<span class="qzn"><i style="width:' + (cnt[i] / mx * 100) + '%"></i>' + cnt[i] + '명</span></button>' : '</button>');
+    }).join('') + '</div>' + (rev ? '<div class="qzex big">💡 <b>풀이</b> ' + esc(item.ex) + '</div><p class="h4" style="margin-top:14px">지금 순위</p>' + qzBoard(qzScores(), 5) : '') + '</div>';
+  }
   function quizSum(st) { var n = 0, ok = 0; st.ids.forEach(function (id) { var a = S.ans['p.' + id]; if (a) { n++; if (a.c === T.pool[id].a) ok++; } }); var el = $('#qsum'); if (el) el.innerHTML = n === st.ids.length ? '<p class="sum">' + st.ids.length + '문제 중 <b>' + ok + '문제</b>를 맞혔어요.' + (ok < st.ids.length ? ' 틀린 문제의 풀이를 읽어 보세요.' : '') + ' <button class="linkbtn" data-act="requiz">다시 풀기</button></p>' : ''; }
   DONE.quiz = function (d, st) { return st.ids.every(function (id) { return S.ans['p.' + id]; }); };
   TODO.quiz = '문제를 모두 풀어요';
@@ -1652,6 +1722,14 @@
     else if (act === 'gencmp') { S.gen[d.id].cmp = true; save(); syncThink(); var y6 = window.scrollY; rerender(); window.scrollTo(0, y6); check(); }
     else if (act === 'debev') { S.deb[d.id] = S.deb[d.id] || {}; var E9 = S.deb[d.id].ev = S.deb[d.id].ev || [], j9 = +b.dataset.j, k9 = E9.indexOf(j9); if (k9 >= 0) E9.splice(k9, 1); else E9.push(j9); E9.sort(); var dt9 = $('#debtx'); if (dt9) S.deb[d.id].why = dt9.value; save(); b.classList.toggle('on', k9 < 0); b.setAttribute('aria-pressed', String(k9 < 0)); b.textContent = (k9 < 0 ? '☑ ' : '☐ ') + st.evidence[j9]; debAuto(d, st); }
     else if (act === 'debpick') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].pick = +b.dataset.j; var dt = $('#debtx'); if (dt) S.deb[d.id].why = dt.value; save(); debAuto(d, d.steps[cur.sl.si]); var y7 = window.scrollY; rerender(); window.scrollTo(0, y7); }
+    else if (act === 'qzpick') { var qs = QZ.st; if (!qs || qs.ph !== 'q') return; var my2 = (S.qz = S.qz || {})[qs.run] = S.qz[qs.run] || {}; if (my2[qs.qi]) return;
+      var ci = +b.dataset.i, sk2 = qs.run + '.' + qs.qi; my2[qs.qi] = { c: ci, ms: Date.now() - (QZ.seen[sk2] || Date.now()) }; var pid = QZ.q.ids[qs.qi]; if (!S.ans['p.' + pid]) S.ans['p.' + pid] = { c: ci, first: ci }; save(); qzDraw();
+      var send = function (n2) { post({ action: 'qzans', run: qs.run, a: my2 }).catch(function () { if (n2 < 3) setTimeout(function () { send(n2 + 1); }, 1500); }); }; send(0); }
+    else if (act === 'qzgo') { var qc = $('#qzcls'); TS.qcls = qc ? qc.value.trim() || '1' : '1'; QZ.res = []; var now = Date.now(); qzSet({ run: String(now), qi: 0, ph: 'q', t: now }); }
+    else if (act === 'qzrev') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'rev', t: QZ.st.t }); }
+    else if (act === 'qznext') { var now2 = Date.now(); qzSet({ run: QZ.st.run, qi: QZ.st.qi + 1, ph: 'q', t: now2 }); }
+    else if (act === 'qzend') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'end', board: qzScores().map(function (x) { return { num: x.num, name: x.name, score: x.score }; }) }); }
+    else if (act === 'qzoff') { if (!confirmBox(b, '한 번 더 누르면 퀴즈를 닫아요')) return; qzSet({ run: QZ.st ? QZ.st.run : '', ph: 'off' }); }
     else if (act === 'debredo') { var rst = d.steps[cur.sl.si], rv = S.deb[d.id]; if (!rv || rv.pick == null || !(rv.ev || []).length) { $('#debmsg').textContent = '먼저 내 생각과 근거를 골라요.'; return; } rv.auto = debDraft(rst, rv); rv.why = rv.auto; $('#debtx').value = rv.auto; save(); }
     else if (act === 'debsave') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].why = $('#debtx').value.trim(); if (S.deb[d.id].pick == null) { $('#debmsg').textContent = '먼저 내 생각을 골라요.'; return; } save(); syncThink(); var y8 = window.scrollY; rerender(); window.scrollTo(0, y8); $('#debmsg').textContent = debOK(d, st) ? '저장했어요.' : st.evidence ? ((S.deb[d.id].ev || []).length ? '한 줄을 조금 더 써 보세요.' : '근거를 하나 이상 골라요.') : '까닭을 조금 더 자세히 써 보세요. (10자 이상)'; check(); }
     else if (act === 'reflpick') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].pick = +b.dataset.j; var rt = $('#refltx'); if (rt) S.refl[d.id].tx = rt.value; save(); rerender(); }

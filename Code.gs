@@ -150,6 +150,21 @@ function writeViews_(tabs) {
   });
   return { ok: true, tabs: names.length };
 }
+function qzSave_(d) {
+  var cache = CacheService.getScriptCache(), base = 'qza:' + String(d.cls) + ':' + String(d.run), num = String(d.num);
+  cache.put(base + '|' + num, JSON.stringify({ name: String(d.name || ''), a: d.a || {} }), 21600);
+  var lock = LockService.getScriptLock(); try { lock.waitLock(3000); } catch (x) {}
+  try { var ids = (cache.get(base + ':ids') || '').split(',').filter(function (x) { return x; }); if (ids.indexOf(num) < 0) { ids.push(num); cache.put(base + ':ids', ids.join(','), 21600); } }
+  finally { try { lock.releaseLock(); } catch (x) {} }
+  return { ok: true };
+}
+function qzRows_(cls, run) {
+  var cache = CacheService.getScriptCache(), base = 'qza:' + cls + ':' + run, ids = (cache.get(base + ':ids') || '').split(',').filter(function (x) { return x; });
+  if (!ids.length) return [];
+  var got = cache.getAll(ids.map(function (n) { return base + '|' + n; })), out = [];
+  ids.forEach(function (n) { var raw = got[base + '|' + n]; if (!raw) return; try { var o = JSON.parse(raw); out.push({ num: Number(n), name: o.name, a: o.a }); } catch (x) {} });
+  return out;
+}
 function liveRows_(cls) {
   var cache = CacheService.getScriptCache(), idxKey = 'live:ids:' + String(cls);
   var ids = (cache.get(idxKey) || '').split(',').filter(function (x) { return x; });
@@ -187,6 +202,19 @@ function doPost(e) {
     if (d.action === 'livec') { // 실시간 현황판 빠른 갱신: 접속 신호만
       if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
       return out_({ rows: liveRows_(d.cls) });
+    }
+    if (d.action === 'qzset') { // 다 함께 퀴즈: 선생님이 지금 문제/단계를 보낸다
+      if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
+      CacheService.getScriptCache().put('qz:' + String(d.cls), JSON.stringify(d.st || null), 21600); return out_({ ok: true });
+    }
+    if (d.action === 'qzget') { var qs = CacheService.getScriptCache().get('qz:' + String(d.cls)); return out_({ st: qs ? JSON.parse(qs) : null }); }
+    if (d.action === 'qzans') { // 학생 답: 이번 퀴즈(run)에서 낸 답 전체를 덮어쓴다
+      if (!d.cls || !d.num || !d.run) return out_({ error: 'bad request' });
+      return out_(qzSave_(d));
+    }
+    if (d.action === 'qzres') {
+      if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
+      return out_({ rows: qzRows_(String(d.cls), String(d.run)) });
     }
     if (d.key && EXP_KEYS.indexOf(String(d.key)) >= 0 && d.cls && d.num) { try { expSave_(d); } catch (x) {} }
     if (d.key === 'live') { // 접속 신호: 시트에 쓰지 않는다
