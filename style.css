@@ -565,3 +565,16 @@ body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .bigcard.lookup .s-body { color: #fff; }
 .bigcard.lookup .tiny { color: #C9D3EE; margin-top: 18px; }
 .luic { font-size: 72px; line-height: 1; margin-bottom: 10px; }
+/* 일반화: 공통 규칙 상자 + 실험별 상자 */
+.gbox { border: 2px solid #1B1F3B; border-radius: 16px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.gbox .gsub { margin: 0; }
+.gball { background: #FFF8DB; }
+.gbsyr { background: #EEF2FF; border-color: #1F3FBF; }
+.gbvac { background: #FFF1E8; border-color: #B23A12; }
+.gbsyr .gsub { color: #1F3FBF; } .gbvac .gsub { color: #B23A12; }
+.gbsub { margin: -4px 0 2px; font-size: 14px; color: #4A5070; }
+.gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .gpair { grid-template-columns: 1fr; } }
+.garrow { text-align: center; margin: 2px 0; font-weight: 800; color: #3B4BA8; }
+mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius: 4px; }
+.gbsyr mark.ghl { background: #C9D5FF; } .gbvac mark.ghl { background: #FFD3BD; }
