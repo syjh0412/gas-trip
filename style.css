@@ -633,3 +633,4 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .rvn { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: #4A5070; }
 .rvox { margin: 6px 0; font-size: 18px; line-height: 1.5; } .oxm { font-size: 20px; margin-right: 4px; }
 .rvv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 18px; } .rvk { background: #1F3FBF; color: #fff; border-radius: 8px; padding: 2px 10px; font-size: 15px; font-weight: 800; text-align: center; } .rvv b { color: #1F3FBF; }
+.rstarts .btn.on { background: #1B1F3B; color: #fff; }
