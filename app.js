@@ -543,7 +543,7 @@
     var sl = slides[k], st = sl.si != null ? d.steps[sl.si] : null, body = '', kick = st ? st.title + (sl.n > 1 ? ' ' + (sl.j + 1) + ' / ' + sl.n : '') : '';
     cur = { dest: d, step: sl.si, slide: k, slides: slides, sl: sl };
     if (sl.k !== 'hero' && sl.k !== 'clear') body = roadHTML(sl, st);
-    if (sl.k === 'hero') body = '<div class="hero"><div class="hic">' + d.icon + '</div><p class="s-kicker">' + d.period + ' · ' + d.page + '</p><h1 class="s-title">' + d.place + '</h1><p class="hsub">' + d.title + '</p>' + (d.video ? '<div class="hvbox"><video class="hvid" src="' + d.video + '" autoplay muted loop playsinline preload="auto" aria-label="' + esc(d.place) + ' 도입 영상"></video><button class="hvsnd" type="button" data-act="vsound">🔊 소리 켜기</button></div>' : '') + '<p class="hintro">' + d.intro + '</p>' + (d.cq ? '<div class="cqbox"><span>🧭 오늘의 탐구 질문</span><b>' + d.cq + '</b></div>' : '') + (d.std ? '<p class="hstd"><b>' + T.stds[d.std].code + '</b> ' + T.stds[d.std].text + '</p>' : '') + '</div>';
+    if (sl.k === 'hero') body = '<div class="hero"><div class="hic">' + d.icon + '</div><p class="s-kicker">' + d.period + ' · ' + d.page + '</p><h1 class="s-title">' + d.place + '</h1><p class="hsub">' + d.title + '</p>' + (d.video ? '<div class="hvbox"><video class="hvid" src="' + d.video + '" autoplay muted playsinline preload="auto" aria-label="' + esc(d.place) + ' 도입 영상"></video><button class="hvsnd" type="button" data-act="vsound">🔊 소리 켜기</button><button class="hvre" type="button" data-act="vreplay" hidden>↻ 처음부터 다시 보기</button></div>' : '') + '<p class="hintro">' + d.intro + '</p>' + (d.cq ? '<div class="cqbox"><span>🧭 오늘의 탐구 질문</span><b>' + d.cq + '</b></div>' : '') + (d.std ? '<p class="hstd"><b>' + T.stds[d.std].code + '</b> ' + T.stds[d.std].text + '</p>' : '') + '</div>';
     else if (sl.k === 'q') body += '<p class="s-kicker">' + kick + '</p>' + (st.note ? '<p class="note">' + st.note + '</p>' : '') + mcq(pfx(d, sl.si) + sl.j, st.items[sl.j], 'free', 0);
     else if (sl.k === 'pq') body += '<p class="s-kicker">' + kick + '</p>' + mcq('p.' + sl.id, T.pool[sl.id], 'quiz', 0);
     else if (sl.k === 'card') {
@@ -1608,7 +1608,8 @@
     else if (act === 'autoplace') { var D4 = S.data[st.kind]; D4.placed++; D4.fails = 0; D4.missed = 1; D4.miss = null; save(); drawData(d, st, i); check(); }
     else if (act === 'classdata') { classData(st.kind, 'class'); }
     else if (act === 'gradedata') { classData(st.kind, 'grade'); }
-    else if (act === 'vsound') { var hv = document.querySelector('.hvid'); if (hv) { var on = hv.muted; hv.muted = !on; if (on) { hv.currentTime = 0; hv.play(); } b.textContent = on ? '🔇 소리 끄기' : '🔊 소리 켜기'; } }
+    else if (act === 'vreplay') { var hv2 = document.querySelector('.hvid'); if (hv2) { hv2.currentTime = 0; hv2.play(); } b.hidden = true; }
+    else if (act === 'vsound') { var hv = document.querySelector('.hvid'); if (hv) { var on = hv.muted; hv.muted = !on; if (on) { hv.currentTime = 0; hv.play(); var rr = document.querySelector('.hvre'); if (rr) rr.hidden = true; } b.textContent = on ? '🔇 소리 끄기' : '🔊 소리 켜기'; } }
     else if (act === 'gather') { gather(d, st, i); }
     else if (act === 'gshow') { var DG = S.data[st.kind]; DG.gshow = 1; save(); drawData(d, st, i); check(); var gw = $('.gh4') || $('#gmsg'); if (gw && gw.scrollIntoView) gw.scrollIntoView({ block: 'start' }); }
     else if (act === 'useavg') {
@@ -2042,6 +2043,7 @@
   }
   function govClose() { var ov = document.getElementById('govov'); if (ov) ov.hidden = true; GOV.on = false; clearInterval(GOV.t); document.body.classList.remove('govopen'); }
   function govSync() { govEl(); var b = document.getElementById('govbtn'), show = isT() && !isG() && !!govDest(); if (b) b.hidden = !show; if (!show && GOV.on) govClose(); }
+  document.addEventListener('ended', function (e) { if (!e.target.classList || !e.target.classList.contains('hvid')) return; var r = document.querySelector('.hvre'); if (r) r.hidden = false; }, true); // 도입 영상은 한 번만 재생하고 마지막 장면에 멈춘다
   window.addEventListener('hashchange', camBtnSync);
   window.addEventListener('hashchange', govSync); govSync();
   route();

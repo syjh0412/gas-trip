@@ -555,3 +555,4 @@ body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .sdbox p { margin: 0 0 10px; font-size: 17px; }
 .sdbig { background: #D9480F; color: #fff; border-color: #1B1F3B; font-size: 19px; min-height: 56px; width: 100%; }
 .btn.dim { opacity: .4; }
+.hvre { position: absolute; left: 10px; bottom: 10px; border: 2px solid #1B1F3B; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 700; background: #FFD43B; color: #1B1F3B; cursor: pointer; box-shadow: 0 3px 0 #1B1F3B; } .hvre[hidden] { display: none; }
