@@ -1489,7 +1489,7 @@
   var QZ = { t: null, st: null, d: null, q: null, seen: {}, res: [], busy: 0, auto: '' };
   var QZC = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], QZS = ['▲', '◆', '●', '■'], QZ_SEC = 20;
   function qzStop() { clearInterval(QZ.t); QZ.t = null; }
-  window.addEventListener('hashchange', qzStop);
+  // 화면을 떠나면 qzPoll이 #qzbox가 없는 것을 보고 스스로 멈춘다
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'qzcls') TS.qcls = e.target.value.trim(); });
   function qzHost() { return isTP(); }
   function qzCls() { return qzHost() ? String(TS.qcls || TS.cls || '1') : String((S.profile && S.profile.cls) || ''); }
