@@ -616,3 +616,6 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .qzrvg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .qzrvc { background: #F4F6FF; border-radius: 14px; padding: 12px 14px; } .qzrvc .h4 { margin: 0 0 6px; } .qzrvc p { margin: 0; line-height: 1.6; }
 @media (max-width: 760px) { .qzrvg { grid-template-columns: 1fr; } }
+.rsc { padding: 8px 0; border-bottom: 1px dashed #D5DAEE; } .rsc p { margin: 0 0 6px; line-height: 1.5; } .rsc:last-child { border-bottom: 0; }
+.rframe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; line-height: 1.8; }
+.rframe input { flex: 1 1 180px; min-width: 160px; }

@@ -1454,16 +1454,29 @@
   TODO.debate = '내 생각을 고르고 까닭을 10자 이상 써서 저장해요';
 
   var REFL = ['생각이 바뀌었어요', '더 확실해졌어요', '아직 궁금한 게 있어요'];
-  STEP.reflect = function (d) {
+  var SC = ['😀 자신 있어요', '🤔 조금 헷갈려요', '😥 아직 모르겠어요'], SCI = ['😀', '🤔', '😥'];
+  function reflText(st, v) { var a = (v.fa || '').trim(), b = (v.fb || '').trim(); return a || b ? st.frame[0] + a + st.frame[1] + b + st.frame[2] : ''; }
+  function reflNew(d, st, v) { // 성취기준으로 스스로 점검 + 핵심 낱말이 들어간 한 문장
+    var sc = v.sc || [];
+    var h = '<div class="card"><p class="h4">🎯 오늘 핵심, 스스로 확인해요</p>' + st.self.map(function (t, k) { return '<div class="rsc"><p>' + (k + 1) + '. ' + t + '</p><div class="seg dseg">' + SC.map(function (o, j) { return '<button data-act="reflsc" data-k="' + k + '" data-j="' + j + '" class="' + (sc[k] === j ? 'on' : '') + '" aria-pressed="' + (sc[k] === j) + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
+    h += '<div class="card"><p class="h4">✍️ 오늘 알게 된 것을 한 문장으로</p><div class="rframe"><span>' + esc(st.frame[0]) + '</span><input id="rfa" maxlength="80" placeholder="처음 내 생각" value="' + esc(v.fa || '') + '"><span>' + esc(st.frame[1]) + '</span><input id="rfb" maxlength="80" placeholder="무엇이 달라져서?" value="' + esc(v.fb || '') + '"><span>' + esc(st.frame[2]) + '</span></div>' +
+      '<p class="words">꼭 넣을 말: ' + st.words.map(function (w) { return '<span class="w" data-w="' + w + '">' + w + '</span>'; }).join(' ') + '</p>' +
+      '<p class="h4" style="margin-top:14px">❓ 아직 궁금한 것 <small class="tiny">(있으면 써요)</small></p><textarea id="rfq" rows="2" maxlength="200" placeholder="예: 온도가 바뀌면 어떻게 될까?">' + esc(v.q || '') + '</textarea>' +
+      '<div class="btns"><button class="btn pri" data-act="reflsave2">저장</button></div><p class="tiny" id="reflmsg" aria-live="polite"></p></div>';
+    return h;
+  }
+  AFTER.reflect = function (d, st) { if (!st || !st.self) return; function mk() { var t = ($('#rfa').value || '') + ' ' + ($('#rfb').value || ''); document.querySelectorAll('.words .w').forEach(function (w) { w.classList.toggle('in', t.indexOf(w.dataset.w) >= 0); }); } ['#rfa', '#rfb'].forEach(function (q) { $(q).addEventListener('input', mk); }); mk(); };
+  STEP.reflect = function (d, st) {
     var v = S.refl[d.id] || {}, h = '<div class="card"><p class="h4">🔮 출발 질문, 이제 확인해요</p><p class="tiny" style="margin:0 0 6px">처음에 고른 예측과 오늘 알게 된 것을 비교해 봐요.</p><ul class="rpred">';
     d.steps.forEach(function (st, si) { if (st.type !== 'predict') return; st.items.forEach(function (it, j) { var a = S.ans[pfx(d, si) + j], f = a ? a.first : null; h += '<li><span>' + esc(it.q) + '</span><b class="' + (f === it.a ? 'ok' : f == null ? '' : 'no') + '">' + (f == null ? '답하지 않음' : esc(it.opts[f])) + (f === it.a ? ' ✓ 예측이 맞았어요' : f == null ? '' : ' → 알고 보니 ' + esc(it.opts[it.a])) + '</b><small class="rex">' + esc(it.ex) + '</small></li>'; }); });
     h += '</ul></div>';
     var g = S.gen[d.id]; if (g && genText(g)) h += '<div class="card"><p class="h4">📒 오늘 내가 만든 문장</p><p>“' + esc(genText(g)) + '”</p></div>';
+    if (st && st.self) return h + reflNew(d, st, v);
     h += '<div class="card"><p class="h4">오늘 내 생각은</p><div class="seg dseg">' + REFL.map(function (o, j) { return '<button data-act="reflpick" data-j="' + j + '" class="' + (v.pick === j ? 'on' : '') + '" aria-pressed="' + (v.pick === j) + '">' + o + '</button>'; }).join('') + '</div>' +
       '<textarea id="refltx" rows="2" maxlength="200" placeholder="' + (v.pick === 2 ? '아직 궁금한 것: …' : v.pick === 0 ? '처음에는 … 라고 생각했는데, 지금은 …' : '… 덕분에 더 확실해졌어요') + '">' + esc(v.tx || '') + '</textarea><div class="btns"><button class="btn pri" data-act="reflsave">저장</button></div><p class="tiny" id="reflmsg" aria-live="polite"></p></div>';
     return h;
   };
-  DONE.reflect = function (d) { var v = S.refl[d.id]; return !!(v && v.pick != null && (v.tx || '').trim().length >= 5); };
+  DONE.reflect = function (d, st) { var v = S.refl[d.id]; if (st && st.self) return !!(v && v.sc && st.self.every(function (x, k) { return v.sc[k] != null; }) && (v.fa || '').trim().length >= 2 && (v.fb || '').trim().length >= 2); return !!(v && v.pick != null && (v.tx || '').trim().length >= 5); };
   TODO.reflect = '하나를 고르고 한 줄을 써서 저장해요';
 
   STEP.bigidea = function () {
@@ -1742,6 +1755,10 @@
     else if (act === 'debredo') { var rst = d.steps[cur.sl.si], rv = S.deb[d.id]; if (!rv || rv.pick == null || !(rv.ev || []).length) { $('#debmsg').textContent = '먼저 내 생각과 근거를 골라요.'; return; } rv.auto = debDraft(rst, rv); rv.why = rv.auto; $('#debtx').value = rv.auto; save(); }
     else if (act === 'debsave') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].why = $('#debtx').value.trim(); if (S.deb[d.id].pick == null) { $('#debmsg').textContent = '먼저 내 생각을 골라요.'; return; } save(); syncThink(); var y8 = window.scrollY; rerender(); window.scrollTo(0, y8); $('#debmsg').textContent = debOK(d, st) ? '저장했어요.' : st.evidence ? ((S.deb[d.id].ev || []).length ? '한 줄을 조금 더 써 보세요.' : '근거를 하나 이상 골라요.') : '까닭을 조금 더 자세히 써 보세요. (10자 이상)'; check(); }
     else if (act === 'reflpick') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].pick = +b.dataset.j; var rt = $('#refltx'); if (rt) S.refl[d.id].tx = rt.value; save(); rerender(); }
+    else if (act === 'reflsc') { var rv0 = S.refl[d.id] = S.refl[d.id] || {}; rv0.sc = rv0.sc || []; rv0.sc[+b.dataset.k] = +b.dataset.j; save(); b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); }
+    else if (act === 'reflsave2') { var rst2 = d.steps[cur.sl.si], rv2 = S.refl[d.id] = S.refl[d.id] || {}; rv2.fa = $('#rfa').value.trim(); rv2.fb = $('#rfb').value.trim(); rv2.q = $('#rfq').value.trim(); rv2.tx = reflText(rst2, rv2) + (rv2.q ? ' / 궁금한 것: ' + rv2.q : ''); save();
+      var miss = (rv2.sc || []).filter(function (x) { return x != null; }).length < rst2.self.length ? '위의 세 가지를 모두 골라요.' : rv2.fa.length < 2 || rv2.fb.length < 2 ? '문장의 두 빈칸을 채워요.' : '';
+      var mw = rst2.words.filter(function (w) { return (rv2.fa + ' ' + rv2.fb).indexOf(w) < 0; }); syncThink(); $('#reflmsg').textContent = miss || ('저장했어요.' + (mw.length ? ' ‘' + mw.join('’, ‘') + '’도 넣어 보면 더 좋아요.' : '')); check(); }
     else if (act === 'reflsave') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].tx = $('#refltx').value.trim(); save(); syncThink(); $('#reflmsg').textContent = S.refl[d.id].pick == null ? '위에서 하나를 골라요.' : S.refl[d.id].tx.length >= 5 ? '저장했어요.' : '한 줄을 써 주세요.'; check(); }
     else if (act === 'bigsave') { S.bigtxt = $('#bigtx').value.trim(); save(); syncThink(); var y9 = window.scrollY; rerender(); window.scrollTo(0, y9); var bm = $('#bigmsg'); if (bm) bm.textContent = S.bigtxt.length >= 15 ? '저장했어요. 아래 핵심 아이디어와 비교해 보세요.' : '조금 더 자세히 써 보세요. (15자 이상)'; check(); }
     else if (act === 'saveline') { var v = $('#line').value.trim(); S.lines[d.id] = v; save(); sync('lines', S.lines); $('#linemsg').textContent = v.length >= 15 ? '저장했어요.' : '조금 더 자세히 써 보세요. (15자 이상)'; check(); }
@@ -1867,7 +1884,7 @@
     var th = s.think || {}, v;
     if (k === 'gen') { var g = th.gen && th.gen[pid]; return genText(g) ? esc(genText(g)) + (g.cmp ? '' : ' <small>(비교 전)</small>') : ''; }
     if (k === 'deb') { v = th.deb && th.deb[pid]; return v && v.pick != null ? '<em>' + esc(it.opts[v.pick]) + '</em> ' + (v.ev && v.ev.length && it.evidence ? '<small>[근거: ' + v.ev.map(function (j) { return esc(it.evidence[j] || ''); }).join(' · ') + ']</small> ' : '') + esc(v.why || '') : ''; }
-    if (k === 'refl') { v = th.refl && th.refl[pid]; return v && v.pick != null ? '<em>' + REFL[v.pick] + '</em> ' + esc(v.tx || '') : ''; }
+    if (k === 'refl') { v = th.refl && th.refl[pid]; return v && v.sc ? '<em>' + v.sc.map(function (x) { return x == null ? '·' : SCI[x]; }).join('') + '</em> ' + esc(v.tx || '') : v && v.pick != null ? '<em>' + REFL[v.pick] + '</em> ' + esc(v.tx || '') : ''; }
     if (k === 'line') return s.lines && s.lines[pid] ? esc(s.lines[pid]) : '';
     if (k === 'big') return th.big ? esc(th.big) : '';
     return '';
