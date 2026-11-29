@@ -513,11 +513,12 @@
     });
     a.push({ k: 'clear' }); return a;
   }
+  function covered(d, st, j) { return st.cover != null && j >= st.cover && !isT() && !S.seen[d.id + '.uncover']; }
   function slideDone(d, sl) {
     var st = sl.si != null ? d.steps[sl.si] : null;
     if (sl.k === 'q') return !!S.ans[pfx(d, sl.si) + sl.j];
     if (sl.k === 'pq') return !!S.ans['p.' + sl.id];
-    if (sl.k === 'card') return !!S.seen[pfx(d, sl.si) + sl.j];
+    if (sl.k === 'card') return !!S.seen[pfx(d, sl.si) + sl.j] || (st && st.cover != null && sl.j >= st.cover);
     if (sl.k === 'whole') return DONE[st.type](d, st, sl.si);
     if (sl.k === 'expa') return !!S.seen[pfx(d, sl.si) + 'ea'];
     if (sl.k === 'expb') return expbDone(d, st, sl.si);
@@ -546,13 +547,15 @@
     S.pos[d.id] = k; save();
     var sl = slides[k], st = sl.si != null ? d.steps[sl.si] : null, body = '', kick = st ? st.title + (sl.n > 1 ? ' ' + (sl.j + 1) + ' / ' + sl.n : '') : '';
     cur = { dest: d, step: sl.si, slide: k, slides: slides, sl: sl };
+    var cvEnd = -1; slides.forEach(function (q, x) { var qs = q.si != null ? d.steps[q.si] : null; if (q.k === 'card' && qs && qs.cover != null) cvEnd = x; });
+    if (cvEnd >= 0 && k > cvEnd && !isT() && !S.seen[d.id + '.uncover']) { S.seen[d.id + '.uncover'] = 1; save(); } // 집중하기를 지나 앞으로 나간 뒤에는 가렸던 카드를 다시 볼 수 있다
     if (sl.k !== 'hero' && sl.k !== 'clear') body = roadHTML(sl, st);
     if (sl.k === 'hero') body = '<div class="hero"><div class="hic">' + d.icon + '</div><p class="s-kicker">' + d.period + ' · ' + d.page + '</p><h1 class="s-title">' + d.place + '</h1><p class="hsub">' + d.title + '</p>' + (d.video ? '<div class="hvbox"><video class="hvid" src="' + d.video + '" autoplay muted loop playsinline preload="auto" aria-label="' + esc(d.place) + ' 도입 영상"></video><button class="hvsnd" type="button" data-act="vsound">🔊 소리 켜기</button></div>' : '') + '<p class="hintro">' + d.intro + '</p>' + (d.cq ? '<div class="cqbox"><span>🧭 오늘의 탐구 질문</span><b>' + d.cq + '</b></div>' : '') + (d.std ? '<p class="hstd"><b>' + T.stds[d.std].code + '</b> ' + T.stds[d.std].text + '</p>' : '') + '</div>';
     else if (sl.k === 'q') body += '<p class="s-kicker">' + kick + '</p>' + (st.note ? '<p class="note">' + st.note + '</p>' : '') + mcq(pfx(d, sl.si) + sl.j, st.items[sl.j], 'free', 0);
     else if (sl.k === 'pq') body += '<p class="s-kicker">' + kick + '</p>' + mcq('p.' + sl.id, T.pool[sl.id], 'quiz', 0);
     else if (sl.k === 'card') {
       var c = st.cards[sl.j], seen = S.seen[pfx(d, sl.si) + sl.j];
-      if (st.cover != null && sl.j >= st.cover && !isT()) body += '<p class="s-kicker">' + kick + '</p><article class="bigcard lookup"><div class="luic">👀</div><h2 class="s-title">고개를 들어 선생님을 봐요</h2><p class="s-body">지금은 선생님이 설명하는 시간이에요. 태블릿은 잠시 내려놓고, 선생님과 큰 화면에 집중해요.</p><p class="tiny">선생님이 넘기라고 하면 ‘다음 ▶’을 눌러요.</p></article>';
+      if (covered(d, st, sl.j)) body += '<p class="s-kicker">' + kick + '</p><article class="bigcard lookup"><div class="luic">👀</div><h2 class="s-title">고개를 들어 선생님을 봐요</h2><p class="s-body">지금은 선생님이 설명하는 시간이에요. 태블릿은 잠시 내려놓고, 선생님과 큰 화면에 집중해요.</p><p class="tiny">선생님이 넘기라고 하면 ‘다음 ▶’을 눌러요. 수업에서 이 부분을 지나간 뒤에는 다시 와서 내용을 볼 수 있어요.</p></article>';
       else body += '<p class="s-kicker">' + kick + '</p><article class="bigcard"><h2 class="s-title">' + c.h + '</h2><p class="s-body">' + (seen ? c.b : c.b.replace(/<b>/g, '<b class="blank" data-act="blank" role="button" tabindex="0">')) + '</p></article>';
     }
     else if (sl.k === 'ex') body += exSimHTML(d, st, sl.si);
