@@ -547,5 +547,5 @@ main.teacher.wide { max-width: 1500px; }
 .govbody { flex: 1 1 auto; overflow: auto; padding: 12px 16px 40px; }
 .govbody #govbox { max-width: 1500px; margin: 0 auto; }
 /* 수업 화면 아래 '이전/다음' 줄을 가리지 않도록 그 위로 올린다 */
-body:has(.foot) .cambtn { bottom: 104px; }
-body:has(.foot) .govbtn { bottom: 162px; }
+body:has(.foot) .cambtn, body:has(.stg-nav) .cambtn { bottom: 104px; }
+body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
