@@ -592,7 +592,7 @@
   var BRK = null;
   function brkShow() {
     if ($('#brk')) return;
-    var t0 = ''; try { t0 = localStorage.getItem('gastrip.brkt') || ''; } catch (e) { }
+    var t0 = '14:25'; try { t0 = localStorage.getItem('gastrip.brkt') || t0; } catch (e) { } // 공개 수업 6교시 시작 14:25
     var ov = document.createElement('div'); ov.id = 'brk'; ov.className = 'brk'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '쉬는 시간 화면');
     ov.innerHTML = '<canvas class="brkc" aria-hidden="true"></canvas><div class="brkin">' +
       '<p class="brk1">📡 통통 입자 여행 · 3차시 센서 연구소</p>' +
@@ -600,7 +600,7 @@
       '<p class="brk2">무선 압력 센서와 바이브코딩 웹앱 활용 탐구 · 고천중학교 1학년 과학</p>' +
       '<div class="brkmid"><div class="brkclk"><b id="brkclk">--:--</b><span id="brkcd"></span></div><figure class="brkqr"><img src="media/qr-app.svg" alt="통통 입자 여행 주소 QR 코드"><figcaption>📱 통통 입자 여행<br><small>syjh0412.github.io/gas-trip</small></figcaption></figure></div>' +
       '<div class="brkcols"><section><h2>🧳 입자 가이드 여러분</h2><ul><li>태블릿에서 <b>통통 입자 여행</b>을 열고 <b>📡 3차시 센서 연구소</b>에 들어가 기다려요.</li><li>모둠 자리에 앉아 <b>A팀(💉 주사기)</b>과 <b>B팀(🎈 감압 용기)</b>을 정해 둬요.</li><li>실험 기구와 센서는 대표님 안내가 있을 때까지 만지지 않아요.</li></ul></section>' +
-      '<section><h2>🙇 참관해 주신 선생님께</h2><ul><li>2026. 11. 30.(월) 6교시 · 3층 과학실</li><li>학생들이 쓰는 웹앱을 <b>참관 모드</b>로 함께 보실 수 있어요.</li><li>수업 나눔 <b>15:20~15:50</b> (희망하시는 분)</li></ul></section></div>' +
+      '<section><h2>🙇 참관해 주신 선생님께</h2><ul><li>2026. 11. 30.(월) 6교시 <b>14:25</b> · 3층 과학실</li><li>학생들이 쓰는 웹앱을 <b>참관 모드</b>로 함께 보실 수 있어요.</li><li>수업 나눔 <b>15:20~15:50</b> (희망하시는 분)</li></ul></section></div>' +
       '<div class="brkbar"><label>수업 시작 시각 <input type="time" id="brktm" value="' + esc(t0) + '"></label><button type="button" class="btn sm" id="brkfs">⛶ 전체 화면</button><button type="button" class="btn yel" id="brkgo">수업 시작 ▶</button></div></div>';
     document.body.appendChild(ov);
     var cv = ov.querySelector('.brkc'), g = cv.getContext('2d'), P = [], fl = [], raf = 0, W = 0, H = 0, last = performance.now();
