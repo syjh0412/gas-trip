@@ -186,7 +186,7 @@
     h += '</div>';
     if (st) {
       if (mode === 'free') h += '<p class="fb pick">🔮 <b>내 예측을 적어 두었어요.</b> 맞았는지는 아직 몰라요. 오늘 여행에서 직접 확인하고, 마지막 ‘돌아보기’에서 다시 만나요. 생각이 바뀌면 다른 답을 눌러도 돼요.</p>';
-      else if (mode === 'retry' && st.c !== item.a) h += '<p class="fb no">다시 생각해 보세요. 무엇이 같고 무엇이 달랐는지 떠올려요.</p>';
+      else if (mode === 'retry' && st.c !== item.a) h += '<p class="fb no">' + (item.no ? esc(item.no) : '다시 생각해 보세요. 무엇이 같고 무엇이 달랐는지 떠올려요.') + '</p>';
       else h += '<p class="fb ' + (st.c === item.a ? 'ok' : 'no') + '"><b>' + (mode === 'free' ? (st.c === item.a ? '예측이 맞았어요. ' : '예측과 달랐네요. ') : (st.c === item.a ? '맞았어요. ' : '아쉬워요. ')) + '</b>' + esc(item.ex) + '</p>';
     }
     if (mode === 'free' && isT()) h += '<p class="tiny tans">교사용 · 정답 ' + '①②③④⑤'[item.a] + ' · ' + esc(item.ex) + '</p>';
