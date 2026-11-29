@@ -1344,7 +1344,7 @@
         return '<button class="' + cls + '" data-act="chain" data-j="' + j + '" data-k="' + k + '"' + (C.ok ? ' disabled' : '') + '>' + esc(o) + '</button>';
       }).join('') + '</div></li>';
     });
-    h += '</ol>' + (C.ok ? '<p class="fb ok"><b>설명이 완성됐어요.</b> 위에서부터 이어서 소리 내어 읽어 보세요.</p>' : '<button class="btn pri" data-act="chaincheck">설명 확인하기</button>' + (C.checked ? '<p class="fb no">빨간 칸을 다시 골라 보세요. 입자의 수와 크기는 변하지 않는다는 점을 떠올려요.</p>' : '')) + '</div>';
+    h += '</ol>' + (C.ok ? '<p class="fb ok"><b>설명이 완성됐어요.</b> 위에서부터 이어서 짝과 함께 소리 내어 읽어주세요.</p>' : '<button class="btn pri" data-act="chaincheck">설명 확인하기</button>' + (C.checked ? '<p class="fb no">빨간 칸을 다시 골라 보세요. 입자의 수와 크기는 변하지 않는다는 점을 떠올려요.</p>' : '')) + '</div>';
     return h;
   };
   DONE.chain = function (d, st) { var C = S.chain[ckey(d, st)]; return !!(C && C.ok); };
