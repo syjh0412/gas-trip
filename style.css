@@ -622,3 +622,13 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .seg.dseg { border: 0; border-radius: 0; overflow: visible; gap: 8px; }
 .rstarts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .rstarts .btn { font-weight: 600; }
 .rstarts .btn { width: auto; flex: 0 0 auto; min-height: 36px; padding: 4px 12px; font-size: 14px; }
+/* 퀴즈 전 복습 카드: 한눈에 */
+.qzrvc { border: 2px solid #C9D3EE; background: #fff; padding: 14px 16px; }
+.qzrvc.rc-b { border-color: #2F4BD8; background: #F4F6FF; } .qzrvc.rc-s { border-color: #1F3FBF; background: #EEF2FF; } .qzrvc.rc-v { border-color: #B23A12; background: #FFF4EC; }
+.rvh { margin: 0 0 8px; font-size: 19px; font-weight: 800; }
+.rvl { list-style: none; margin: 0; padding: 0; } .rvl li { font-size: 18px; line-height: 1.7; } .rvl li:first-child { font-size: 15px; color: #4A5070; }
+.rvl b { color: #2F4BD8; font-size: 1.1em; } .rc-v b { color: #B23A12; }
+.rvfig { float: right; width: 120px; margin: -4px 0 0 8px; } .rvfig svg { width: 100%; height: auto; }
+.rvf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 17px; } .rvf span { background: #fff; border: 2px solid currentColor; border-radius: 10px; padding: 4px 10px; color: #1B1F3B; border-color: #C9D3EE; } .rvf i { font-style: normal; font-weight: 800; color: #4A5070; }
+.rvn { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: #4A5070; }
+.rvox { margin: 6px 0; font-size: 18px; line-height: 1.5; } .oxm { font-size: 20px; margin-right: 4px; }
