@@ -1829,7 +1829,7 @@
       else { var by = {}; TG.rows.forEach(function (r) { by[r.cls + '|' + r.num] = r; }); (res.rows || []).forEach(function (r) { by[r.cls + '|' + r.num] = r; }); TG.rows = Object.keys(by).map(function (id) { return by[id]; }); }
       TG.k = k; TG.at = Date.now(); TG.err = '';
     }).catch(function (e) { TG.err = '갱신하지 못했어요. 곧 다시 시도해요. (' + e.message + ')'; })
-      .then(function () { TG.busy = 0; var b = $('#tgbox'); if (b && TS.tab === 'graph') b.innerHTML = tgHTML(); });
+      .then(function () { TG.busy = 0; var b = $('#tgbox'); if (b && TS.tab === 'graph') b.innerHTML = tgHTML(); govPaint(); });
   }
   function tgRows(kind, v) { // 주사기는 모두 '기압'으로 맞춰 [부피, 압력], 감압 용기는 [펌프질 횟수, 기압]
     return (v.rows || []).map(function (r) { var a = +r[0], b = +r[1]; if (kind === 'boyle' && v.unit && v.unit !== '기압' && UF[v.unit]) b = Math.round(b / UF[v.unit] * 100) / 100; return [a, b]; }).filter(function (r) { return isFinite(r[0]) && isFinite(r[1]) && r[1] > 0; });
@@ -2005,6 +2005,36 @@
   }
   function camClose() { var ov = document.getElementById('camov'); if (ov) ov.hidden = true; CAM.on = false; camStop(); document.body.classList.remove('camopen'); if (document.fullscreenElement) document.exitFullscreen(); }
   function camBtnSync() { camEl(); var b = document.getElementById('cambtn'); if (b) b.hidden = !(isT() && !isG()); if (!isT() && CAM.on) camClose(); }
+  /* ---------- 실험 그래프 바로 보기: 학생 화면에서 수업하다가 사무실로 가지 않고 그 자리에서 실시간 그래프를 크게 띄운다 ---------- */
+  var GOV = { on: false, t: null };
+  function govDest() { var h = location.hash.replace(/^#/, '').split('/'), d = h[0] === 'd' && DEST[h[1]]; if (!d) return null;
+    return d.steps.some(function (x) { return x.kind === 'boyle' || x.kind === 'vac' || x.graph === 'boyle' || x.graph === 'vac'; }) ? { d: d, si: parseInt(h[2], 10) } : null; }
+  function govEl() {
+    var ov = document.getElementById('govov'); if (ov) return ov;
+    var btn = document.createElement('button'); btn.id = 'govbtn'; btn.className = 'cambtn govbtn'; btn.type = 'button'; btn.textContent = '📊 실험 그래프'; btn.hidden = true;
+    btn.addEventListener('click', function () { govOpen(); }); document.body.appendChild(btn);
+    ov = document.createElement('div'); ov.id = 'govov'; ov.className = 'govov'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '실시간 실험 그래프');
+    ov.innerHTML = '<div class="govbar"><div class="seg tgseg"><button type="button" data-gov="boyle">💉 주사기 실험</button><button type="button" data-gov="vac">🎈 감압 용기 실험</button></div>' +
+      '<label class="tgcls">반 <input id="govcls" inputmode="numeric" maxlength="2"></label><button type="button" class="btn sm" data-gov="now">지금 갱신</button><button type="button" class="btn sm yel govclose" data-gov="close">✕ 닫고 수업 화면으로</button></div><div class="govbody"><div id="govbox"></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { var b = e.target.closest('[data-gov]'); if (!b) return; var a = b.dataset.gov;
+      if (a === 'close') govClose(); else if (a === 'now') tgFetch(); else if (a !== TG.exp) { TG.exp = a; TG.rows = null; TG.prev = {}; govPaint(); tgFetch(); } });
+    ov.querySelector('#govcls').addEventListener('change', function (e) { TS.cls = e.target.value.trim(); TG.prev = {}; govPaint(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && GOV.on) govClose(); });
+    return ov;
+  }
+  function govPaint() { if (!GOV.on) return; var b = document.getElementById('govbox'); if (b) b.innerHTML = CFG.API_URL ? tgHTML() : '<p class="tiny">구글 시트가 연결되어 있어야 학생 자료를 모을 수 있어요.</p>';
+    [].forEach.call(document.querySelectorAll('#govov [data-gov="boyle"], #govov [data-gov="vac"]'), function (x) { x.classList.toggle('on', x.dataset.gov === TG.exp); }); }
+  function govOpen() {
+    var ov = govEl(), g = govDest(); if (!TS.cls) TS.cls = (S.profile && /^[1-9]\d?$/.test(String(S.profile.cls)) && S.profile.cls !== '0') ? String(S.profile.cls) : '1';
+    var st = g && g.d.steps[g.si], k = st && (st.kind === 'vac' || st.graph === 'vac' || /감압/.test(st.grp || '')) ? 'vac' : st && (st.kind === 'boyle' || st.graph === 'boyle' || /주사기/.test(st.grp || '')) ? 'boyle' : TG.exp; // 지금 보고 있는 실험 쪽을 먼저 연다
+    if (k !== TG.exp) { TG.exp = k; TG.rows = null; TG.prev = {}; }
+    ov.querySelector('#govcls').value = TS.cls; ov.hidden = false; GOV.on = true; document.body.classList.add('govopen');
+    govPaint(); tgFetch(); clearInterval(GOV.t); GOV.t = setInterval(tgFetch, 3000);
+  }
+  function govClose() { var ov = document.getElementById('govov'); if (ov) ov.hidden = true; GOV.on = false; clearInterval(GOV.t); document.body.classList.remove('govopen'); }
+  function govSync() { govEl(); var b = document.getElementById('govbtn'), show = isT() && !isG() && !!govDest(); if (b) b.hidden = !show; if (!show && GOV.on) govClose(); }
   window.addEventListener('hashchange', camBtnSync);
+  window.addEventListener('hashchange', govSync); govSync();
   route();
 })();
