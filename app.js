@@ -2027,7 +2027,7 @@
     [].forEach.call(document.querySelectorAll('#govov [data-gov="boyle"], #govov [data-gov="vac"]'), function (x) { x.classList.toggle('on', x.dataset.gov === TG.exp); }); }
   function govOpen() {
     var ov = govEl(), g = govDest(); if (!TS.cls) TS.cls = (S.profile && /^[1-9]\d?$/.test(String(S.profile.cls)) && S.profile.cls !== '0') ? String(S.profile.cls) : '1';
-    var st = g && g.d.steps[g.si], k = st && (st.kind === 'vac' || st.graph === 'vac' || /감압/.test(st.grp || '')) ? 'vac' : st && (st.kind === 'boyle' || st.graph === 'boyle' || /주사기/.test(st.grp || '')) ? 'boyle' : TG.exp; // 지금 보고 있는 실험 쪽을 먼저 연다
+    var sl = g && cur.slides && cur.slides[g.si], st = sl && sl.si != null ? g.d.steps[sl.si] : null, k = st && (st.kind === 'vac' || st.graph === 'vac' || /감압/.test(st.grp || '')) ? 'vac' : st && (st.kind === 'boyle' || st.graph === 'boyle' || /주사기/.test(st.grp || '')) ? 'boyle' : TG.exp; // 지금 보고 있는 실험 쪽을 먼저 연다
     if (k !== TG.exp) { TG.exp = k; TG.rows = null; TG.prev = {}; }
     ov.querySelector('#govcls').value = TS.cls; ov.hidden = false; GOV.on = true; document.body.classList.add('govopen');
     govPaint(); tgFetch(); clearInterval(GOV.t); GOV.t = setInterval(tgFetch, 3000);
