@@ -550,3 +550,7 @@ main.teacher.wide { max-width: 1500px; }
 body:has(.foot) .cambtn, body:has(.stg-nav) .cambtn { bottom: 104px; }
 body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .expsw { margin: 0 0 14px; } .expsw button { font-size: 17px; min-height: 52px; cursor: pointer; }
+.sdbox { margin: 14px 0 4px; padding: 14px 16px; border: 3px solid #D9480F; background: #FFF4E6; border-radius: 14px; }
+.sdbox[hidden] { display: none; }
+.sdbox p { margin: 0 0 10px; font-size: 17px; }
+.sdbig { background: #D9480F; color: #fff; border-color: #1B1F3B; font-size: 19px; min-height: 56px; width: 100%; }
