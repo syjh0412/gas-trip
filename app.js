@@ -458,6 +458,7 @@
     if (sl.k === 'card') return st && st.grp ? 2 : 1;
     if (sl.k === 'ex' || sl.k === 'labs' || sl.k === 'expa' || sl.k === 'expb') return 2;
     if (!st) return -1; var t = st.type;
+    if (t === 'motion') return st.road != null ? st.road : 3;
     if (t === 'presslab' || t === 'data' || t === 'vac' || t === 'exp' || t === 'booth' || t === 'pick') return 2; if (t === 'sim' || t === 'pumpsim' || t === 'chain') return 3; if (t === 'gen' || t === 'debate') return 4; if (t === 'line' || t === 'quiz' || t === 'exam' || t === 'bigidea') return 5; if (t === 'reflect') return 6; return -1;
   }
   function slStage(d, s) { return roadIdx(s, s.si != null ? d.steps[s.si] : null); }
@@ -712,6 +713,34 @@
   function labsHTML(st) { return '<ul class="labs">' + st.labs.map(function (l) { return '<li><div><b>' + l.name + '</b><span>' + l.note + '</span></div><a class="btn sm" target="_blank" rel="noopener" href="' + boothURL('#slides/' + l.booth) + '">실험 안내 열기</a></li>'; }).join('') + '</ul>'; }
   STEP.cards = function () { return ''; };
   DONE.cards = function () { return true; };
+
+  // 3D 모션 슬라이드 (4차시: 201쪽 그림 7, 202~203쪽 생활 속 보일 법칙) — motion4.js는 이 단계를 열 때만 불러온다
+  STEP.motion = function (d, st, i) {
+    var k = pfx(d, i), j = S.seen[k + 'mi'] || 0;
+    return '<div class="extabs motabs">' + st.scenes.map(function (s, n) { return '<button class="' + (n === j ? 'on' : '') + '" data-act="motab" data-j="' + n + '">' + (S.seen[k + 'm' + n] ? '✓ ' : '') + esc(s[1]) + '</button>'; }).join('') + '</div><div class="card mobox" id="mobox"><p class="tiny">3D 장면을 불러오는 중…</p></div>';
+  };
+  var loadMo = null;
+  AFTER.motion = function (d, st, i) {
+    var k = pfx(d, i), j = S.seen[k + 'mi'] || 0, box = $('#mobox'); if (!box || !st.scenes[j]) return;
+    if (!S.seen[k + 'm' + j]) { S.seen[k + 'm' + j] = 1; save(); check(); }
+    var no3d = function (t) { var b2 = $('#mobox'); if (b2) b2.innerHTML = '<p>' + t + '</p>'; };
+    if (!window.WebGLRenderingContext) return no3d('이 기기에서는 3D 장면을 볼 수 없어요.');
+    loadMo = loadMo || new Promise(function (ok, no) {
+      if (window.GasMotion4) return ok(window.GasMotion4);
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'motion4.js?v=1';
+      sc.onload = function () { window.GasMotion4 ? ok(window.GasMotion4) : no(); }; sc.onerror = no;
+      document.head.appendChild(sc);
+    });
+    var my = { stop: function () { } }; sim = my;
+    loadMo.then(function (m) {
+      if (sim !== my || !$('#mobox')) return;
+      var c = m.mount($('#mobox'), st.scenes[j][0], { onRemount: function (c2) { if (c2) sim = c2; } });
+      if (!c) { sim = null; return no3d('이 기기에서는 3D 장면을 볼 수 없어요.'); }
+      sim = c;
+    }).catch(function (e) { loadMo = null; if (sim === my) sim = null; no3d('3D 장면을 불러오지 못했어요. 다시 들어와 보세요.'); if (window.console) console.warn(e); });
+  };
+  DONE.motion = function (d, st, i) { return st.scenes.every(function (s, n) { return S.seen[pfx(d, i) + 'm' + n]; }); };
+  TODO.motion = '위의 장면 탭을 모두 눌러 살펴봐요';
   function boothURL(hash) { return (CFG.BOOTH_URL || 'https://syjh0412.github.io/gas-booth/').split('#')[0] + (hash || ''); }
 
 
@@ -1740,6 +1769,7 @@
     else if (act === 'road') roadGo(+b.dataset.r);
     else if (act === 'roadg') slideGo(+b.dataset.t);
     else if (act === 'sblank') { b.classList.add('on'); b.removeAttribute('data-act'); if (!document.querySelector('.blank[data-act=sblank]')) { S.seen['sum.' + d.id] = 1; save(); mile('sum.' + d.id, 2); } }
+    else if (act === 'motab') { S.seen[pfx(d, i) + 'mi'] = +b.dataset.j; save(); if (sim) { sim.stop(); sim = null; } rerender(); }
     else if (act === 'extab') { S.seen[pfx(d, i) + 'xi'] = +b.dataset.j; save(); if (sim) { sim.stop(); sim = null; } document.querySelectorAll('.extabs button').forEach(function (x2) { x2.classList.toggle('on', x2 === b); }); exSimInit(d, st, i); }
     else if (act === 'expdone') { S.seen[pfx(d, i) + 'ea'] = 1; save(); b.outerHTML = '<span class="tag okt">✓ 실험 완료</span>'; check(); }
     else if (act === 'whynext') { var wk = pfx(d, i) + 'wy'; S.seen[wk] = (S.seen[wk] || 0) + 1; save(); var sb = $('#stgbody'), y = sb ? sb.scrollTop : 0; route(); var sb2 = $('#stgbody'); if (sb2) sb2.scrollTop = y; }
