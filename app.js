@@ -60,12 +60,13 @@
   }
   var G_UPTO = 'T3'; // 참관 선생님은 이 차시까지만 열어 본다
   function gLocked(d) { return isGO() && T.dests.indexOf(d) > T.dests.indexOf(DEST[G_UPTO]); }
+  function isTP() { return !!sessionStorage.getItem('gastrip.tpin'); } // 교사 비밀번호로 들어온 교사(참관 선생님은 마일·배지를 받는다)
   function isT() { return !!sessionStorage.getItem('gastrip.tpin') || isG(); }
   function rankIdx() { var n = stampCount(), ix = 0; for (var j = 1; j < T.ranks.length; j++) { if (S.miles >= T.ranks[j].min && n >= (T.ranks[j].st || 0)) ix = j; else break; } return ix; }
   function rank() { return T.ranks[rankIdx()]; }
   /* ---------- 마일 · 배지 ---------- */
   function mile(key, n) {
-    if (isT() || !n) return; var had = S.mi[key] || 0; if (n <= had) return;
+    if (isTP() || !n) return; var had = S.mi[key] || 0; if (n <= had) return;
     var before = rankIdx(); S.mi[key] = n; S.miles += n - had; save(); chip('+' + (n - had) + ' 마일');
     var after = rankIdx(); if (after > before) setTimeout(function () { celebrate(before, after); }, celDelay);
     badges(); var m = $('#mcount'); if (m) m.textContent = S.miles;
@@ -102,7 +103,7 @@
     { id: 'full', ic: '💯', n: '만점 가이드', d: '자격시험 만점', t: function () { return S.exam && S.exam.best >= S.exam.total; } }
   ].concat(T.dests.map(function (d) { return { id: 'd' + d.id, ic: d.icon, n: d.place, d: d.place + ' 여행을 마쳤어요', t: function () { return destProgress(d) >= d.steps.length; }, trip: 1 }; }));
   function badges() {
-    if (isT()) return;
+    if (isTP()) return;
     BADGES.forEach(function (b) { if (!S.badges[b.id] && b.t()) { S.badges[b.id] = Date.now(); save(); setTimeout(function () { toast('<div class="rkup">' + b.ic + '</div><p><b>' + (b.trip ? '여행 스티커' : '배지') + ' 획득!</b> ' + b.n + '</p>'); }, b.trip ? 2200 : 1700); } });
   }
   function couponOK(id) { if (id === 'c1') return ['01', '02', '03'].some(function (s) { return S.stamps[s] && Object.keys(S.stamps[s]).length >= 3; }); if (id === 'c2') return !!(S.exam && S.exam.best >= 14); return rankIdx() >= 7; }
@@ -111,7 +112,7 @@
     if (S.stamps[std][kind]) return;
     var b0 = rankIdx();
     S.stamps[std][kind] = Date.now(); save(); celDelay = 3300; mile('st.' + std + kind, 10); celDelay = 700;
-    if (!isT() && rankIdx() > b0) setTimeout(function () { if (!$('.celeb')) celebrate(b0, rankIdx()); }, 3350);
+    if (!isTP() && rankIdx() > b0) setTimeout(function () { if (!$('.celeb')) celebrate(b0, rankIdx()); }, 3350);
     stampCeremony(std, kind);
   }
   /* 도장 찍기: 여권이 펼쳐지고 → 한 장 넘어가고 → 도장이 "쾅" */
@@ -407,7 +408,7 @@
     if (next) { var needM = Math.max(0, next.min - S.miles), needS = Math.max(0, (next.st || 0) - n); nx = '<b>' + next.name + '</b>까지 ' + [needM ? needM + ' 마일' : '', needS ? '도장 ' + needS + '개' : ''].filter(Boolean).join(', ') + ' 남았어요'; } else nx = '가장 높은 등급이에요!';
     var lo = r.min, hi = next ? next.min : r.min + 1, pc = next ? Math.min(100, (S.miles - lo) / (hi - lo) * 100) : 100;
     var h = '<header class="top"><div class="who">' + mascot(72) + '<div><a class="rk" href="#home/rank">Lv.' + (ri + 1) + ' ' + r.name + ' ›</a><h1>' + esc(S.profile.name) + ' <small>' + esc(S.profile.cls) + '반 ' + esc(S.profile.num) + '번</small></h1></div><div class="mbox"><b>' + S.miles + '</b><span>마일</span></div><button class="btn sm outbtn" data-act="reset">나가기</button></div>' +
-      '<div class="mbar" role="img" aria-label="다음 등급까지 진행"><i style="width:' + pc.toFixed(0) + '%"></i></div><p class="nx">' + nx + '</p></header><main class="home">' + (isG() ? '<p class="tbar"><b>🎩 참관 모드</b> 1~3차시를 잠금 없이 둘러보실 수 있고, 해 보신 활동은 저장되지 않습니다. <a href="#teacher">1학년 ' + GCLS + '반 기록 보기</a> · <button class="linkbtn" data-act="tlogout">참관 끝내기</button></p>' : isT() ? '<p class="tbar"><b>교사 모드</b> 모든 장을 잠금 없이 넘길 수 있고, 마일과 기록은 쌓이지 않아요. <a href="#teacher">대표님 사무실</a> <button class="linkbtn" data-act="tlogout">교사 모드 끄기</button></p>' : '');
+      '<div class="mbar" role="img" aria-label="다음 등급까지 진행"><i style="width:' + pc.toFixed(0) + '%"></i></div><p class="nx">' + nx + '</p></header><main class="home">' + (isG() ? '<p class="tbar"><b>🎩 참관 모드</b> 1~3차시를 잠금 없이 둘러보실 수 있어요. 활동하시면 학생처럼 마일이 쌓이고 여권에 도장이 찍혀요(이 기기에만 남고 학생 기록에는 들어가지 않아요). <a href="#teacher">1학년 ' + GCLS + '반 기록 보기</a> · <button class="linkbtn" data-act="tlogout">참관 끝내기</button></p>' : isT() ? '<p class="tbar"><b>교사 모드</b> 모든 장을 잠금 없이 넘길 수 있고, 마일과 기록은 쌓이지 않아요. <a href="#teacher">대표님 사무실</a> <button class="linkbtn" data-act="tlogout">교사 모드 끄기</button></p>' : '');
     P.pass += '<section class="card passport"><h2>내 입자 여권 <span class="cnt">도장 ' + n + ' / 9</span></h2><div class="pgrid">';
     ['01', '02', '03'].forEach(function (s) {
       P.pass += '<div class="prow"><div class="pstd"><b>' + T.stds[s].short + '</b><span>' + T.stds[s].code + '</span></div>' + stampHTML(s, 'see') + stampHTML(s, 'meas') + stampHTML(s, 'part') + '</div>';
