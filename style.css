@@ -515,3 +515,8 @@ main.teacher.wide { max-width: 1500px; }
 .teamnums .btn { min-height: 52px; font-size: 18px; }
 .teamnums .btn.on { background: var(--ink, #1b1f3b); color: #fff; }
 .pickbtn:disabled { opacity: .4; cursor: not-allowed; }
+.evlist { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.evbtn { text-align: left; padding: 12px 14px; border: 2px solid #B9BFDB; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; cursor: pointer; min-height: 44px; }
+.evbtn.on { border-color: #2F4BD8; background: #EEF1FF; font-weight: 700; }
+.tdisc ol { margin: 8px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.tdisc .dq { margin: 0 0 2px; font-size: 18px; font-weight: 700; }

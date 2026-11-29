@@ -1407,14 +1407,22 @@
   DONE.gen = function (d, st) { var g = S.gen[d.id]; return !!(g && g.parts && g.parts.every(function (x) { return x && x.trim().length >= 2; }) && g.cmp); };
   TODO.gen = '문장을 저장하고, 점검한 뒤 선배 가이드의 문장과 비교해요';
 
+  function debOK(d, st) { var v = S.deb[d.id]; if (!v || v.pick == null) return false; if (st && st.evidence) return (v.ev || []).length > 0 && (v.why || '').trim().length >= 5; return (v.why || '').trim().length >= 10; }
   STEP.debate = function (d, st) {
-    var v = S.deb[d.id] || {};
-    return '<div class="card genq deb"><p class="cqlab">💬 생각 나누기 · 정답이 하나로 정해진 질문이 아니에요</p><p class="cqtx">' + st.q + '</p></div><div class="card"><p class="h4">내 생각은?</p><div class="seg dseg">' + st.opts.map(function (o, j) { return '<button data-act="debpick" data-j="' + j + '" class="' + (v.pick === j ? 'on' : '') + '" aria-pressed="' + (v.pick === j) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
-      '<p class="h4">그렇게 생각한 까닭 (근거가 된 실험이나 사례를 넣어요)</p><textarea id="debtx" rows="3" maxlength="300" placeholder="왜냐하면 …">' + esc(v.why || '') + '</textarea><div class="btns"><button class="btn pri" data-act="debsave">저장</button></div><p class="tiny" id="debmsg" aria-live="polite"></p></div>' +
-      (v.pick != null && (v.why || '').trim().length >= 10 ? '<div class="card gmodel"><p class="h4">🤔 생각할 거리</p><p>' + esc(st.think) + '</p><p class="tiny">짝이나 모둠 친구와 서로 다른 생각을 나눠 보세요. 생각이 바뀌었다면 위 칸을 고쳐 다시 저장해도 돼요.</p></div>' : '') +
+    var v = S.deb[d.id] || {}, ev = v.ok ? v.ev || [] : v.ev || [], EV = st.evidence;
+    var ph = EV ? (v.pick === 1 ? '어떤 조건을 붙이면 되나요? 고른 근거와 이어서 한 줄로 써요.' : '고른 근거를 이어서 한 줄로 써요. 예: 값은 조금씩 달랐지만 …') : '왜냐하면 …';
+    return '<div class="card genq deb"><p class="cqlab">💬 생각 나누기 · 정답이 하나로 정해진 질문이 아니에요</p><p class="cqtx">' + st.q + '</p></div>' +
+      (st.graph ? '<div class="card"><div id="cg-class"><p class="tiny cnote">우리 반 그래프를 불러오는 중…</p></div><p class="tiny">이 그래프를 근거로 생각해 봐요.</p></div>' : '') +
+      '<div class="card"><p class="h4">① 내 생각은?</p><div class="seg dseg">' + st.opts.map(function (o, j) { return '<button data-act="debpick" data-j="' + j + '" class="' + (v.pick === j ? 'on' : '') + '" aria-pressed="' + (v.pick === j) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
+      (EV ? '<p class="h4">② 근거 고르기 <small class="tiny">(여러 개 골라도 돼요)</small></p><div class="evlist">' + EV.map(function (o, j) { var on = ev.indexOf(j) >= 0; return '<button data-act="debev" data-j="' + j + '" class="evbtn' + (on ? ' on' : '') + '" aria-pressed="' + on + '">' + (on ? '☑ ' : '☐ ') + esc(o) + '</button>'; }).join('') + '</div><p class="h4">③ 한 줄로 이어 쓰기</p><textarea id="debtx" rows="2" maxlength="200" placeholder="' + esc(ph) + '">' + esc(v.why || '') + '</textarea>'
+        : '<p class="h4">그렇게 생각한 까닭 (근거가 된 실험이나 사례를 넣어요)</p><textarea id="debtx" rows="3" maxlength="300" placeholder="왜냐하면 …">' + esc(v.why || '') + '</textarea>') +
+      '<div class="btns"><button class="btn pri" data-act="debsave">저장</button></div><p class="tiny" id="debmsg" aria-live="polite"></p></div>' +
+      (debOK(d, st) ? '<div class="card gmodel"><p class="h4">🤔 생각할 거리</p><p>' + esc(st.think) + '</p><p class="tiny">짝이나 모둠 친구와 서로 다른 생각을 나눠 보세요. 생각이 바뀌었다면 위 칸을 고쳐 다시 저장해도 돼요.</p></div>' : '') +
+      (isT() && st.discuss ? '<div class="card tdisc"><p class="tiny">🗣️ 함께 따져 볼 답 · 다른 반 친구들이 쓴 답이에요 (이름은 가렸어요, 선생님 화면에서만 보여요)</p><ol>' + st.discuss.map(function (x) { return '<li><p class="dq">“' + esc(x[0]) + '”</p><p class="tiny">' + esc(x[1]) + '</p></li>'; }).join('') + '</ol></div>' : '') +
       (isT() && st.model ? '<div class="card gmodel tmodel"><p class="tiny">🎓 모범답안 (선생님 화면에서만 보여요)</p><p><b>예시 입장</b> ' + esc(st.modelPick || '') + '</p><p><b>까닭</b> “' + esc(st.model) + '”</p><p class="tiny">정답이 하나로 정해진 질문이 아니에요. 다른 입장이라도 실험 결과나 사례를 근거로 들고, 조건을 따져 말하면 잘한 답이에요.</p></div>' : '');
   };
-  DONE.debate = function (d) { var v = S.deb[d.id]; return !!(v && v.pick != null && (v.why || '').trim().length >= 10); };
+  AFTER.debate = function (d, st) { if (st.graph && $('#cg-class') && CFG.API_URL && S.profile) { getData(st.graph); classData(st.graph, 'class', true); } };
+  DONE.debate = function (d, st) { return debOK(d, st); };
   TODO.debate = '내 생각을 고르고 까닭을 10자 이상 써서 저장해요';
 
   var REFL = ['생각이 바뀌었어요', '더 확실해졌어요', '아직 궁금한 게 있어요'];
@@ -1611,8 +1619,9 @@
     else if (act === 'gensave') { var gst = d.steps[cur.sl.si], gv = [].map.call(document.querySelectorAll('.gin'), function (x) { return x.value.trim(); }), g0 = S.gen[d.id] || {}; if (gv.some(function (x) { return x.length < 2; })) { $('#genmsg').textContent = '모든 칸을 채워 주세요.'; return; } var gxe = $('#ginx'), gex = gxe ? gxe.value.trim() : ''; if (gst.pair && gex.length < 4) { $('#genmsg').textContent = '문장 ②(' + gst.pair[1].split(' · ')[0] + ')도 써 주세요.'; return; } var miss = gst.words.filter(function (w) { return (gv.join(' ') + ' ' + gex).indexOf(w) < 0; }); S.gen[d.id] = { ver: gst.ver || 0, parts: gv, extra: gex, text: genCompose(gst, gv) + (gex ? (gst.pair ? ' / ' : ' ➕ ') + gex : ''), ck: g0.ck || {}, cmp: g0.cmp || false, at: Date.now() }; save(); syncThink(); rerender(); var gm = $('#genmsg'); if (gm) gm.textContent = miss.length ? '저장했어요. ‘' + miss.join('’, ‘') + '’도 넣으면 더 좋아요.' : '저장했어요. 아래에서 스스로 점검해요.'; check(); }
     else if (act === 'genck') { var gg = S.gen[d.id]; if (!gg) return; gg.ck = gg.ck || {}; gg.ck[b.dataset.j] = b.checked; save(); var y5 = window.scrollY; rerender(); window.scrollTo(0, y5); }
     else if (act === 'gencmp') { S.gen[d.id].cmp = true; save(); syncThink(); var y6 = window.scrollY; rerender(); window.scrollTo(0, y6); check(); }
+    else if (act === 'debev') { S.deb[d.id] = S.deb[d.id] || {}; var E9 = S.deb[d.id].ev = S.deb[d.id].ev || [], j9 = +b.dataset.j, k9 = E9.indexOf(j9); if (k9 >= 0) E9.splice(k9, 1); else E9.push(j9); E9.sort(); var dt9 = $('#debtx'); if (dt9) S.deb[d.id].why = dt9.value; save(); b.classList.toggle('on', k9 < 0); b.setAttribute('aria-pressed', String(k9 < 0)); b.textContent = (k9 < 0 ? '☑ ' : '☐ ') + st.evidence[j9]; }
     else if (act === 'debpick') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].pick = +b.dataset.j; var dt = $('#debtx'); if (dt) S.deb[d.id].why = dt.value; save(); var y7 = window.scrollY; rerender(); window.scrollTo(0, y7); }
-    else if (act === 'debsave') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].why = $('#debtx').value.trim(); if (S.deb[d.id].pick == null) { $('#debmsg').textContent = '먼저 내 생각을 골라요.'; return; } save(); syncThink(); var y8 = window.scrollY; rerender(); window.scrollTo(0, y8); $('#debmsg').textContent = S.deb[d.id].why.length >= 10 ? '저장했어요.' : '까닭을 조금 더 자세히 써 보세요. (10자 이상)'; check(); }
+    else if (act === 'debsave') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].why = $('#debtx').value.trim(); if (S.deb[d.id].pick == null) { $('#debmsg').textContent = '먼저 내 생각을 골라요.'; return; } save(); syncThink(); var y8 = window.scrollY; rerender(); window.scrollTo(0, y8); $('#debmsg').textContent = debOK(d, st) ? '저장했어요.' : st.evidence ? ((S.deb[d.id].ev || []).length ? '한 줄을 조금 더 써 보세요.' : '근거를 하나 이상 골라요.') : '까닭을 조금 더 자세히 써 보세요. (10자 이상)'; check(); }
     else if (act === 'reflpick') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].pick = +b.dataset.j; var rt = $('#refltx'); if (rt) S.refl[d.id].tx = rt.value; save(); rerender(); }
     else if (act === 'reflsave') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].tx = $('#refltx').value.trim(); save(); syncThink(); $('#reflmsg').textContent = S.refl[d.id].pick == null ? '위에서 하나를 골라요.' : S.refl[d.id].tx.length >= 5 ? '저장했어요.' : '한 줄을 써 주세요.'; check(); }
     else if (act === 'bigsave') { S.bigtxt = $('#bigtx').value.trim(); save(); syncThink(); var y9 = window.scrollY; rerender(); window.scrollTo(0, y9); var bm = $('#bigmsg'); if (bm) bm.textContent = S.bigtxt.length >= 15 ? '저장했어요. 아래 핵심 아이디어와 비교해 보세요.' : '조금 더 자세히 써 보세요. (15자 이상)'; check(); }
@@ -1628,7 +1637,7 @@
   function readRows(kind) { var D = S.data[kind]; document.querySelectorAll('.tbl.in input').forEach(function (inp) { D.rows[+inp.dataset.r][+inp.dataset.c] = inp.value.trim().replace(',', '.'); }); var g = $('#dgroup'), u = $('#dunit'); if (g) D.group = g.value.trim(); if (u) D.unit = u.value.trim() || D.unit; D.sample = false; save(); }
   function quizScores() { var o = {}; Object.keys(S.ans).forEach(function (k) { if (k.indexOf('p.') === 0) o[k.slice(2)] = S.ans[k].first === T.pool[k.slice(2)].a ? 1 : 0; }); return o; }
   var PRACTICE = (CFG.PRACTICE_CLS || ['5']).map(String); // 연습용 반: 1학년 전체 그래프에서 뺀다(자기 반으로 볼 때는 보임)
-  function classData(kind, scope) {
+  function classData(kind, scope, noScroll) {
     var box = $('#cg-' + scope), msg = $('#cmsg'), say = function (t) { var m = box && box.querySelector('.cnote'); if (m) m.textContent = t; else if (box) box.innerHTML = '<p class="tiny cnote">' + t + '</p>'; else if (msg) msg.textContent = t; };
     if (!CFG.API_URL) { say('대표님이 ‘반 자료 모으기’를 켜면 다른 모둠의 점도 함께 볼 수 있어요.'); return; }
     say((scope === 'grade' ? '1학년 전체' : '우리 반') + ' 자료를 불러오는 중…');
@@ -1641,7 +1650,7 @@
       var series = ids.map(function (id, j) { var G = grp[id], col = scope === 'grade' ? GCOL[classes.indexOf(G.cls) % GCOL.length] : GCOL[j % GCOL.length], me = G.cls === String(S.profile.cls) && G.group === gkey(D.group);
         return { rows: scope === 'grade' ? avgRows(kind, G.list).map(function (r) { return [r[0], r[1]]; }) : G.list.map(function (r) { return [+r[0], +r[1]]; }), color: col, label: scope === 'grade' ? G.cls + '반 ' + G.group + '모둠' : G.group + '모둠' + (me ? '(우리)' : ''), n: G.n, me: me }; });
       var all = rows.concat.apply(rows, series.map(function (sr) { return sr.rows; }));
-      graphSVG.extra = { trend: !!D.trendOK }; var cg = box; cg.innerHTML = '<h4 class="gh4">' + (scope === 'grade' ? '🏫 1학년 전체 그래프 <small>모둠 평균 · 반마다 다른 색</small>' : '👫 우리 반 그래프 <small>학생 한 명 한 명의 점 · 모둠마다 다른 색</small>') + '</h4><div class="gwrap gwrap3">' + graphSVG(axes(all, K.x, K.y, kind), rows, K.x, K.y, rows.length, kind, K, units(kind, D), true, series).replace('id="gsvg"', 'id="gsvg-' + scope + '"') + '</div><div class="clegend"></div><p class="tiny cnote"></p>'; var leg = cg.querySelector('.clegend'), pair = cg.parentNode; if (pair && pair.scrollIntoView) pair.scrollIntoView({ block: 'start' });
+      graphSVG.extra = { trend: !!D.trendOK }; var cg = box; cg.innerHTML = '<h4 class="gh4">' + (scope === 'grade' ? '🏫 1학년 전체 그래프 <small>모둠 평균 · 반마다 다른 색</small>' : '👫 우리 반 그래프 <small>학생 한 명 한 명의 점 · 모둠마다 다른 색</small>') + '</h4><div class="gwrap gwrap3">' + graphSVG(axes(all, K.x, K.y, kind), rows, K.x, K.y, rows.length, kind, K, units(kind, D), true, series).replace('id="gsvg"', 'id="gsvg-' + scope + '"') + '</div><div class="clegend"></div><p class="tiny cnote"></p>'; var leg = cg.querySelector('.clegend'), pair = cg.parentNode; if (!noScroll && pair && pair.scrollIntoView) pair.scrollIntoView({ block: 'start' });
       leg.innerHTML = scope === 'grade' ? classes.map(function (c, j) { return '<span><i style="background:' + GCOL[j % GCOL.length] + '"></i>' + c + '반 (' + series.filter(function (sr) { return sr.label.indexOf(c + '반') === 0; }).length + '모둠)</span>'; }).join('') :
         series.map(function (sr) { return '<span' + (sr.me ? ' class="me"' : '') + '><i style="background:' + sr.color + '"></i>' + esc(sr.label) + ' · ' + sr.n + '명</span>'; }).join('');
       cg.querySelector('.cnote').textContent = scope === 'grade' ? classes.length + '개 반, ' + series.length + '개 모둠의 평균을 반마다 다른 색으로 그렸어요. 반이 달라도 같은 경향이 나타나는지 보세요.' : '우리 반 ' + series.reduce(function (t, sr) { return t + sr.n; }, 0) + '명(' + series.length + '개 모둠)의 점을 모두 찍었어요. 모둠마다 색이 달라요. 내 점(파란색)과 비교하고, 반 전체에서도 같은 경향이 보이는지 살펴보세요.';
@@ -1691,7 +1700,7 @@
     T.dests.forEach(function (d) {
       var gst = d.steps.filter(function (x) { return x.type === 'gen'; })[0], dst = d.steps.filter(function (x) { return x.type === 'debate'; })[0], ln = d.steps.filter(function (x) { return x.type === 'line'; })[0], it = [];
       if (gst) it.push({ k: 'gen', label: gst.mode === 'tmp' ? '규칙 찾기' : '일반화 문장', q: gst.q });
-      if (dst) it.push({ k: 'deb', label: '생각 나누기', q: dst.q, opts: dst.opts });
+      if (dst) it.push({ k: 'deb', label: '생각 나누기', q: dst.q, opts: dst.opts, evidence: dst.evidence });
       if (d.steps.some(function (x) { return x.type === 'reflect'; })) it.push({ k: 'refl', label: '돌아보기', q: '처음 예측과 지금 생각을 비교해 보세요.' });
       if (ln) it.push({ k: 'line', label: '여행 안내 한 줄', q: ln.prompt });
       if (it.length) out.push({ id: d.id, label: d.period + ' ' + d.icon + ' ' + d.place, items: it });
@@ -1702,7 +1711,7 @@
   function lineText(s, pid, k, it) {
     var th = s.think || {}, v;
     if (k === 'gen') { var g = th.gen && th.gen[pid]; return genText(g) ? esc(genText(g)) + (g.cmp ? '' : ' <small>(비교 전)</small>') : ''; }
-    if (k === 'deb') { v = th.deb && th.deb[pid]; return v && v.pick != null ? '<em>' + esc(it.opts[v.pick]) + '</em> ' + esc(v.why || '') : ''; }
+    if (k === 'deb') { v = th.deb && th.deb[pid]; return v && v.pick != null ? '<em>' + esc(it.opts[v.pick]) + '</em> ' + (v.ev && v.ev.length && it.evidence ? '<small>[근거: ' + v.ev.map(function (j) { return esc(it.evidence[j] || ''); }).join(' · ') + ']</small> ' : '') + esc(v.why || '') : ''; }
     if (k === 'refl') { v = th.refl && th.refl[pid]; return v && v.pick != null ? '<em>' + REFL[v.pick] + '</em> ' + esc(v.tx || '') : ''; }
     if (k === 'line') return s.lines && s.lines[pid] ? esc(s.lines[pid]) : '';
     if (k === 'big') return th.big ? esc(th.big) : '';
