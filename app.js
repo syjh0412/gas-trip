@@ -1134,12 +1134,12 @@
   }
   function sensorCard(D) {
     if (!navigator.bluetooth && !isT()) return '';
-    var vols = []; for (var v = 20; v >= 7; v -= 1) vols.push(v);
+    var vols = []; for (var v = 20; v >= 9; v -= 1) vols.push(v); // 9 mL까지만 민다(힘·공기 샘·센서 보호)
     return '<div class="card sens"><h3>📡 무선 압력 센서로 재기</h3><p class="tiny" style="margin:0 0 8px">사이언스샵 앱은 꺼 두세요. 센서를 켜고 연결한 뒤, 피스톤을 눈금에 맞추고 <b>숫자가 멈추면</b> 그 부피를 눌러요. 압력이 표에 들어가요.</p>' +
       '<div class="slive"><span id="slive">–</span><small>기압</small></div><p class="tiny" id="sstat" aria-live="polite"></p>' + (isT() ? '<p class="tiny" id="sraw"></p>' : '') +
       '<div class="btns"><button class="btn pri" id="sconn" data-act="sconn">📡 센서 연결</button><button class="btn sm" id="szero" data-act="szero" disabled>다시 1기압 맞추기</button></div><p class="tiny" style="margin:4px 0 0">연결할 때와 ‘다시 1기압 맞추기’를 누를 때는 주사기 피스톤을 건드리지 마세요.</p>' +
       '<p class="turn">👥 <b>한 사람씩 차례로</b> 재요. 센서는 한 번에 태블릿 한 대에만 연결돼요. 내 측정이 끝나면 <b>‘내 차례 끝 · 연결 끊기’</b>를 눌러야 다음 친구가 연결할 수 있어요.</p>' +
-      '<p class="tiny" style="margin:10px 0 4px"><b>내가 맡은 부피 고르기</b> · 짝과 나눠 재요. <b>한 사람은 20, 18, 16 … 8 mL</b>, <b>짝은 20, 19, 17 … 7 mL</b>예요. 두 사람 모두 <b>20 mL(1기압)</b>에서 시작해요.</p><div class="seg spart">' + [['e', '나: 20, 18, 16 … 8 mL'], ['o', '짝: 20, 19, 17 … 7 mL']].map(function (p) { return '<button class="' + ((D.part || '') === p[0] ? 'on' : '') + '" data-act="spart" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="tiny" style="margin:10px 0 4px"><b>내가 맡은 부피 고르기</b> · 짝과 나눠 재요. <b>한 사람은 20, 18, 16 … 10 mL</b>, <b>짝은 20, 19, 17 … 9 mL</b>예요. 두 사람 모두 <b>20 mL(1기압)</b>에서 시작하고, <b>9 mL보다 더 밀지 않아요.</b></p><div class="seg spart">' + [['e', '나: 20, 18, 16 … 10 mL'], ['o', '짝: 20, 19, 17 … 9 mL']].map(function (p) { return '<button class="' + ((D.part || '') === p[0] ? 'on' : '') + '" data-act="spart" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
       (D.part === 'e' || D.part === 'o' ? '' : '<p class="hint" id="sparthint">먼저 위에서 내가 맡은 부피를 골라요.</p>') + '<p class="tiny svlab" style="margin:10px 0 4px"><b>지금 부피를 눌러 기록하기</b></p><div class="svols part-' + (D.part === 'e' || D.part === 'o' ? D.part : 'none') + '">' + vols.map(function (x) { return '<button class="btn sm p' + (x === 20 ? 'a' : x % 2 ? 'o' : 'e') + '" data-act="srec" data-v="' + x + '"' + (SENS.state === 'on' ? '' : ' disabled') + '>' + x + ' mL</button>'; }).join('') + '</div><div class="btns" style="margin-top:10px"><button class="btn sm" data-act="sclear">처음부터 다시</button></div></div>';
   }
   /* ---------- 모둠 자료 모으기 · 반/학년 그래프 ---------- */
