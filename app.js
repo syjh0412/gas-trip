@@ -1415,7 +1415,7 @@
     return h;
   };
   AFTER.gen = function (d, st) {
-    function mk() { var t = [].map.call(document.querySelectorAll('.gin'), function (x) { return x.value.trim(); }); var gx = $('#ginx'), ex = gx ? gx.value.trim() : '', all = t.join(' ') + ' ' + ex; $('#gprev').textContent = all.trim() ? '→ ' + genCompose(st, t) + (ex ? ' ➕ ' + ex : '') : ''; document.querySelectorAll('.words .w').forEach(function (w) { w.classList.toggle('in', all.indexOf(w.dataset.w) >= 0); }); }
+    function mk() { var t = [].map.call(document.querySelectorAll('.gin'), function (x) { return x.value.trim(); }); var gx = $('#ginx'), ex = gx ? gx.value.trim() : '', all = t.join(' ') + ' ' + ex; $('#gprev').textContent = all.trim() ? '→ ' + genCompose(st, t) + (ex ? ' ➕ ' + ex : '') : ''; var full = genCompose(st, t) + ' ' + ex; document.querySelectorAll('.words .w').forEach(function (w) { w.classList.toggle('in', full.indexOf(w.dataset.w) >= 0); }); } // 문장 앞에 이미 쓰여 있는 말(부피 등)도 넣은 것으로 친다
     document.querySelectorAll('.gin, .ginx').forEach(function (x) { x.addEventListener('input', mk); }); mk();
   };
   DONE.gen = function (d, st) { var g = S.gen[d.id]; return !!(g && g.parts && g.parts.every(function (x) { return x && x.trim().length >= 2; }) && g.cmp); };
