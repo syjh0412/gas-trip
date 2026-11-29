@@ -520,7 +520,7 @@
     return true;
   }
   function teacherResetDest(d) { // 교사 모드: 그 여행지를 다시 들어오면(목록에서 새로 클릭) 방금 눌러 본 기록을 지운다
-    delete S.done[d.id]; delete S.refl[d.id]; delete S.deb[d.id]; delete S.gen[d.id]; delete S.lines[d.id];
+    if (S.team) delete S.team[d.id]; delete S.done[d.id]; delete S.refl[d.id]; delete S.deb[d.id]; delete S.gen[d.id]; delete S.lines[d.id];
     Object.keys(S.seen).forEach(function (k) { if (k.indexOf(d.id + '.') === 0 || k === 'sum.' + d.id) delete S.seen[k]; });
     Object.keys(S.ans).forEach(function (k) { if (k.indexOf(d.id + '.') === 0) delete S.ans[k]; });
     Object.keys(S.chain).forEach(function (k) { if (k === d.id || k.indexOf(d.id + '.') === 0) delete S.chain[k]; });
@@ -907,14 +907,22 @@
   var VMAX = 30; // 펌프질 30번까지(기록 15번 + 처음)
   function vacNext(rows) { return rows.length ? rows[rows.length - 1][0] + VSTEP : 0; }
   function vacS() { return S.lab.vac = S.lab.vac || { rows: [], sample: false }; }
-  STEP.vac = function (d, st, i) {
+  /* 모둠 번호: 3차시 '먼저 할 실험 고르기'에서 한 번 고르면 주사기·감압 용기 자료에 함께 쓴다 */
+  function teamOf(d) { return d && S.team ? String(S.team[d.id] || '') : ''; }
+  function teamFix(d) { // 고른 모둠 번호를 두 실험 자료에 맞춰 넣고, 바뀌었으면 다시 보낸다
+    var g = teamOf(d); if (!g) return;
+    if (d.steps.some(function (x) { return x.type === 'data' && x.kind === 'boyle'; })) { var D = getData('boyle'); if (String(D.group || '') !== g) { D.group = g; if (!D.sample && validRows(D).length) sync('boyle', { group: g, unit: D.unit, rows: validRows(D), sample: false }); } }
+    if (d.steps.some(function (x) { return x.type === 'vac'; })) { var V = vacS(); if (String(V.group || '') !== g) { V.group = g; if (V.rows.length && !V.sample) sync('vac', { group: g, rows: V.rows }); } }
+    save();
+  }
+  STEP.vac = function (d, st, i) { teamFix(d);
     var bt = !!navigator.bluetooth || isT();
     return '<div class="card sens"><h3>📡 감압 용기 속 기압 재기</h3><p class="tiny" style="margin:0 0 8px">대기압온도센서를 켜서 풍선과 함께 감압 용기에 넣고 뚜껑을 닫은 뒤 연결해요. 먼저 처음 기압을 기록하고, <b>펌프질을 2번(끝까지 당겼다가 끝까지 밀기를 두 번) 할 때마다</b> 숫자가 멈추면 기록 버튼을 눌러요.</p>' +
       (bt ? '<div class="slive"><span id="slive">–</span><small>기압</small></div><p class="tiny" id="stemp"></p><p class="tiny" id="sstat" aria-live="polite"></p><div class="btns"><button class="btn pri" id="sconn" data-act="sconn">📡 센서 연결</button><button class="btn yel" data-act="vrec" disabled id="vrecb">기록하기</button></div><p class="turn">👥 <b>한 사람씩 차례로</b> 재요. 센서는 한 번에 태블릿 한 대에만 연결돼요. 내 측정이 끝나면 <b>‘내 차례 끝 · 연결 끊기’</b>를 눌러야 다음 친구가 연결할 수 있어요.</p>' : '<p class="tiny">이 기기에서는 센서를 연결할 수 없어요. 아래에 기압을 직접 써서 기록해요.</p>') +
       '<div class="vacman"><label>손으로 기록 <input id="vacin" type="number" step="0.01" min="0" max="1.2" inputmode="decimal" placeholder="예: 0.85"> 기압</label><button class="btn sm" data-act="vadd">추가</button></div>' +
       '<div class="btns"><button class="btn sm" data-act="vundo">마지막 기록 지우기</button><button class="btn sm" data-act="vclear">처음부터 다시</button><button class="btn sm" data-act="vsample">예시 자료 보기</button></div></div>' +
       '<div id="vacbox"></div>' +
-      (CFG.API_URL ? '<div class="card gath"><h3>👥 모둠 자료 모으기</h3><p class="tiny" style="margin:0 0 8px">내 기록을 마쳤으면, 모둠원과 <b>같은 모둠 번호</b>를 쓰고 버튼을 눌러요. 모둠원의 기록이 아래에 함께 모여요.</p><div class="vacman"><label>모둠 <input id="vgroup" type="number" min="1" max="12" inputmode="numeric" value="' + esc(String(vacS().group || '')) + '" placeholder="번호"></label><button class="btn sm pri" data-act="vgather">👥 모둠 자료 모으기</button></div><p class="tiny" id="vgmsg" aria-live="polite"></p><div id="vacgrp"></div></div>' : '') +
+      (CFG.API_URL ? '<div class="card gath"><h3>👥 모둠 자료 모으기</h3><p class="tiny" style="margin:0 0 8px">' + (teamOf(d) ? '내 기록을 마쳤으면 버튼만 눌러요. <b>' + esc(teamOf(d)) + '모둠</b> 모둠원의 기록이 아래에 함께 모여요.' : '내 기록을 마쳤으면, 모둠원과 <b>같은 모둠 번호</b>를 쓰고 버튼을 눌러요. 모둠원의 기록이 아래에 함께 모여요.') + '</p><div class="vacman"><label>모둠 <input id="vgroup" type="number" min="1" max="12" inputmode="numeric" value="' + esc(String(vacS().group || '')) + '" placeholder="번호"' + (teamOf(d) ? ' readonly title="먼저 할 실험 고르기에서 정한 모둠 번호"' : '') + '></label><button class="btn sm pri" data-act="vgather">👥 모둠 자료 모으기</button></div><p class="tiny" id="vgmsg" aria-live="polite"></p><div id="vacgrp"></div></div>' : '') +
       '<div id="vacq"></div>';
   };
   AFTER.vac = function (d, st, i) { drawVac(d, st, i); sPaint(); var gi = $('#vgroup'); if (gi) gi.addEventListener('change', function () { var V = vacS(); V.group = gi.value.trim(); save(); if (V.rows.length && !V.sample) sync('vac', { group: V.group, rows: V.rows }); }); };
@@ -1170,13 +1178,13 @@
       var m2 = $('#gmsg2b'); if (m2) m2.textContent = (mem.length ? D.group + '모둠 ' + mem.length + '명의 자료를 모았어요. 아직 안 보이는 모둠원이 있으면 그 친구가 ‘표 완성’을 누른 뒤 ‘표 다시 불러오기’를 눌러요.' : '아직 올라온 자료가 없어요. 표에 측정값을 넣고 다시 눌러 보세요.') + (mem.length < 2 ? oth : '');
     }).catch(function () { var m3 = $('#gmsg2b'); if (m3) m3.textContent = '자료를 모으지 못했어요. 잠시 뒤에 다시 눌러 보세요.'; });
   }
-  STEP.data = function (d, st, i) { return '<div id="databox"></div>'; };
+  STEP.data = function (d, st, i) { teamFix(d); return '<div id="databox"></div>'; };
   AFTER.data = function (d, st, i) { drawData(d, st, i); var D = S.data[st.kind], ds = $('.dsplit'); if (ds && D && D.locked && D.placed < validRows(D).length && ds.scrollIntoView) setTimeout(function () { ds.scrollIntoView({ block: 'start' }); }, 60); };
   function drawData(d, st, i) {
     var kind = st.kind, K = KIND[kind], D = getData(kind), u = units(kind, D), h = '';
     if (!D.locked) {
       if (kind === 'boyle') h += sensorCard(D);
-      h += '<div class="card"><h3>① 측정값 입력</h3><div class="row3"><label>모둠<input id="dgroup" inputmode="numeric" maxlength="2" value="' + esc(D.group) + '" placeholder="예: 3"></label>' +
+      h += '<div class="card"><h3>① 측정값 입력</h3><div class="row3"><label>모둠<input id="dgroup" inputmode="numeric" maxlength="2" value="' + esc(D.group) + '" placeholder="예: 3"' + (teamOf(d) ? ' readonly' : '') + '></label>' +
         (K.units ? '<label>압력 단위<select id="dunit">' + K.units.map(function (x) { return '<option' + (x === D.unit ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' : '<label>부피 단위<input id="dunit" maxlength="8" value="' + esc(D.unit) + '"></label>') + '</div>' +
         '<table class="tbl in"><thead><tr><th>번호</th><th>' + K.cols[0] + ' (' + u[0] + ')</th><th>' + K.cols[1] + ' (' + u[1] + ')</th></tr></thead><tbody>' +
         D.rows.map(function (r, j) { return '<tr><td>' + (j + 1) + '</td><td><input inputmode="decimal" data-r="' + j + '" data-c="0" value="' + esc(r[0]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[0] + '"></td><td><input inputmode="decimal" data-r="' + j + '" data-c="1" value="' + esc(r[1]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[1] + '"></td></tr>'; }).join('') +
@@ -1346,9 +1354,11 @@
   /* 먼저 할 실험 고르기: 두 팀이 서로 다른 실험부터 시작한다 */
   function pickTarget(d, t) { var si = -1; d.steps.forEach(function (x, k) { if (si < 0 && x.type === t) si = k; }); return si; }
   STEP.pick = function (d, st, i) {
-    return '<div class="card"><p class="prompt">' + st.prompt + '</p><div class="pickgo">' + st.opts.map(function (o) {
+    var tm = teamOf(d), nums = []; for (var n = 1; n <= (st.teams || 8); n++) nums.push(n);
+    return '<div class="card"><p class="h4">① 우리 모둠 번호 <small class="tiny">(내 번호가 아니라 모둠 번호예요)</small></p><div class="teamnums">' + nums.map(function (n) { return '<button class="btn' + (String(n) === tm ? ' on' : '') + '" data-act="team" data-n="' + n + '" aria-pressed="' + (String(n) === tm) + '">' + n + '모둠</button>'; }).join('') + '</div>' +
+      '<p class="h4" style="margin-top:18px">② 먼저 할 실험</p><p class="prompt">' + st.prompt + '</p>' + (tm ? '' : '<p class="hint">먼저 위에서 모둠 번호를 골라요.</p>') + '<div class="pickgo">' + st.opts.map(function (o) {
       var si = pickTarget(d, o[1]), done = si >= 0 && DONE[o[1]] && DONE[o[1]](d, d.steps[si], si);
-      return '<button class="btn pickbtn' + (done ? ' ok' : '') + '" data-act="gostep" data-t="' + o[1] + '">' + (done ? '✓ ' : '') + esc(o[0]) + '<small>' + esc(o[2] || '') + '</small></button>';
+      return '<button class="btn pickbtn' + (done ? ' ok' : '') + '" data-act="gostep" data-t="' + o[1] + '"' + (tm ? '' : ' disabled') + '>' + (done ? '✓ ' : '') + esc(o[0]) + '<small>' + esc(o[2] || '') + '</small></button>';
     }).join('') + '</div>' + (st.note ? '<p class="hint">' + st.note + '</p>' : '') + '</div>';
   };
   DONE.pick = function (d, st, i) { return !!S.seen[pfx(d, i) + 'pick']; };
@@ -1560,6 +1570,7 @@
     else if (act === 'lab') { S.lab.press[b.dataset.k] = b.dataset.v; drawLab(d, st, i); check(); }
     else if (act === 'labreplay') drawLab(d, st, i);
     else if (act === 'spart') { var DP = S.data[st.kind] = S.data[st.kind] || {}; DP.part = b.dataset.p; save(); document.querySelectorAll('.spart button').forEach(function (x3) { x3.classList.toggle('on', x3 === b); }); var sv = $('.svols'); if (sv) sv.className = 'svols part-' + DP.part; var sh = $('#sparthint'); if (sh) sh.remove(); chip(DP.part === 'e' ? '20, 18, 16 … 8 mL를 재요' : '20, 19, 17 … 7 mL를 재요'); }
+    else if (act === 'team') { var td = cur.dest; S.team = S.team || {}; S.team[td.id] = b.dataset.n; teamFix(td); chip(b.dataset.n + '모둠으로 정했어요'); $('#stepbody').innerHTML = STEP.pick(td, td.steps[cur.step], cur.step); }
     else if (act === 'gostep') { var gd = cur.dest, gsi = pickTarget(gd, b.dataset.t), gx = -1; (cur.slides || []).forEach(function (q, x) { if (gx < 0 && q.si === gsi) gx = x; }); if (cur.step != null) S.seen[pfx(gd, cur.step) + 'pick'] = 1; save(); if (gx >= 0) location.hash = '#d/' + gd.id + '/' + gx; }
     else if (act === 'road') roadGo(+b.dataset.r);
     else if (act === 'roadg') slideGo(+b.dataset.t);
