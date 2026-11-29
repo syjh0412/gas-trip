@@ -1497,7 +1497,13 @@
     var h = st.ids.map(function (id, j) { return mcq('p.' + id, T.pool[id], 'quiz', j + 1); }).join('');
     if (st.review) { // 다 함께 퀴즈 전에는 문제 대신 오늘 배운 것을 복습한다. 퀴즈를 한 번 한 뒤에는 혼자 다시 풀 수 있다
       var played = S.qz && Object.keys(S.qz).some(function (r) { return Object.keys(S.qz[r] || {}).length; });
-      var rv = '<div class="card qzrev"><p class="h4">🔁 퀴즈 전에 오늘 배운 것 복습</p><div class="qzrvg">' + st.review.map(function (x) { return '<div class="qzrvc"><p class="h4">' + x[0] + '</p><p>' + x[1] + '</p></div>'; }).join('') + '</div></div>';
+      var rv = '<div class="card qzrev"><p class="h4">🔁 퀴즈 전에 오늘 배운 것 복습</p><div class="qzrvg">' + st.review.map(function (x) {
+        return '<div class="qzrvc rc-' + x.c + '"><p class="rvh">' + x.h + '</p>' + (x.fig ? '<div class="rvfig">' + figSVG(x.fig) + '</div>' : '') +
+          (x.lines ? '<ul class="rvl">' + x.lines.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</ul>' : '') +
+          (x.flow ? '<div class="rvf">' + x.flow.map(function (f) { return '<span>' + f + '</span>'; }).join('<i>→</i>') + '</div>' : '') +
+          (x.ox ? x.ox.map(function (o) { return '<p class="rvox"><b class="oxm">' + o[0] + '</b> ' + o[1] + '</p>'; }).join('') : '') +
+          (x.note ? '<p class="rvn">' + x.note + '</p>' : '') + '</div>';
+      }).join('') + '</div></div>';
       h = rv + (played && !isTP() ? '<p class="h4" style="margin-top:18px">✏️ 퀴즈 문제 다시 풀어 보기</p>' + h + '<div id="qsum"></div>' : '');
       return (st.live && CFG.API_URL ? '<div id="qzbox"></div>' : '') + '<div id="qzsolo">' + h + '</div>';
     }
