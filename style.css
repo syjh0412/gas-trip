@@ -613,3 +613,6 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .qzrank li.r1 { background: #FFE066; font-size: 22px; } .qzrank li.r2 { background: #E9ECEF; } .qzrank li.r3 { background: #FFD8B5; }
 .qzrk { width: 34px; text-align: center; font-weight: 800; } .qzsc { margin-left: auto; font-weight: 800; }
 @media (max-width: 620px) { .qzopts { grid-template-columns: 1fr; } }
+.qzrvg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qzrvc { background: #F4F6FF; border-radius: 14px; padding: 12px 14px; } .qzrvc .h4 { margin: 0 0 6px; } .qzrvc p { margin: 0; line-height: 1.6; }
+@media (max-width: 760px) { .qzrvg { grid-template-columns: 1fr; } }

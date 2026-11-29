@@ -1481,6 +1481,12 @@
   // 연습 문제
   STEP.quiz = function (d, st, i) {
     var h = st.ids.map(function (id, j) { return mcq('p.' + id, T.pool[id], 'quiz', j + 1); }).join('');
+    if (st.review) { // 다 함께 퀴즈 전에는 문제 대신 오늘 배운 것을 복습한다. 퀴즈를 한 번 한 뒤에는 혼자 다시 풀 수 있다
+      var played = S.qz && Object.keys(S.qz).some(function (r) { return Object.keys(S.qz[r] || {}).length; });
+      var rv = '<div class="card qzrev"><p class="h4">🔁 퀴즈 전에 오늘 배운 것 복습</p><div class="qzrvg">' + st.review.map(function (x) { return '<div class="qzrvc"><p class="h4">' + x[0] + '</p><p>' + x[1] + '</p></div>'; }).join('') + '</div></div>';
+      h = rv + (played && !isTP() ? '<p class="h4" style="margin-top:18px">✏️ 퀴즈 문제 다시 풀어 보기</p>' + h + '<div id="qsum"></div>' : '');
+      return (st.live && CFG.API_URL ? '<div id="qzbox"></div>' : '') + '<div id="qzsolo">' + h + '</div>';
+    }
     return (st.live && CFG.API_URL ? '<div id="qzbox"></div>' : '') + '<div id="qzsolo">' + h + '<div id="qsum"></div></div>';
   };
   AFTER.quiz = function (d, st) { quizSum(st); if (st.live && CFG.API_URL) qzStart(d, st); };
@@ -1522,14 +1528,15 @@
     var box = $('#qzbox'), solo = $('#qzsolo'); if (!box || !QZ.q) return;
     var st = QZ.st, on = st && st.ph && st.ph !== 'off', n = QZ.q.ids.length;
     if (solo) solo.hidden = !!on;
+    if (!on && QZ.wasOn && !qzHost()) { QZ.wasOn = false; var y0 = window.scrollY; rerender(); window.scrollTo(0, y0); return; } QZ.wasOn = !!on; // 퀴즈가 닫히면 '다시 풀어 보기'를 보이게 다시 그린다
     if (qzHost()) return qzDrawHost(box, st, on, n);
     var sig = JSON.stringify([st, st && S.qz && S.qz[st.run]]); if (sig === QZ.sig && box.innerHTML) return; QZ.sig = sig; // 같은 화면을 다시 그리지 않는다(누르는 중에 버튼이 바뀌지 않게)
-    if (!on) { box.innerHTML = '<div class="card qzwait"><p>🎮 선생님이 <b>다 함께 퀴즈</b>를 시작하면 여기에 문제가 나와요. 지금은 아래 문제를 혼자 풀어 봐도 돼요.</p></div>'; return; }
+    if (!on) { box.innerHTML = '<div class="card qzwait"><p>🎮 선생님이 <b>다 함께 퀴즈</b>를 시작하면 여기에 문제가 나와요. 그동안 아래에서 <b>오늘 배운 것을 복습</b>해요.</p></div>'; return; }
     var my = (S.qz = S.qz || {})[st.run] = S.qz[st.run] || {}, tot = 0; for (var k = 0; k < n; k++) tot += qzPts(qzItem(k), my[k]);
     var head = '<div class="qzhead"><span>🎮 다 함께 퀴즈</span><span>' + (st.ph === 'end' ? '끝' : (st.qi + 1) + ' / ' + n) + '</span><span class="qzme">내 점수 <b>' + tot + '</b></span></div>';
     if (st.ph === 'end') {
       var bd = st.board || [], me = -1; bd.forEach(function (x, k) { if (String(x.num) === String(S.profile.num)) me = k; });
-      box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzbig">🏁 퀴즈 끝!</p><p class="qzbig2">내 점수 <b>' + tot + '점</b>' + (me >= 0 ? ' · 우리 반 <b>' + (me + 1) + '등</b>' : '') + '</p>' + qzBoard(bd, 3) + '<p class="tiny">틀린 문제는 아래에서 다시 풀어 볼 수 있어요.</p></div>'; return;
+      box.innerHTML = '<div class="card qzcard">' + head + '<p class="qzbig">🏁 퀴즈 끝!</p><p class="qzbig2">내 점수 <b>' + tot + '점</b>' + (me >= 0 ? ' · 우리 반 <b>' + (me + 1) + '등</b>' : '') + '</p>' + qzBoard(bd, 3) + '<p class="tiny">선생님이 퀴즈를 닫으면 아래에서 문제를 다시 풀어 볼 수 있어요.</p></div>'; return;
     }
     var item = qzItem(st.qi), a = my[st.qi], sk = st.run + '.' + st.qi;
     if (!QZ.seen[sk]) QZ.seen[sk] = Date.now();
