@@ -58,6 +58,8 @@
     sessionStorage.removeItem('gastrip.guest'); sessionStorage.removeItem('gastrip.gpin'); if (S && S.profile && S.profile.cls === '0' && !sessionStorage.getItem('gastrip.tpin')) S.profile = null;
     return false;
   }
+  var G_UPTO = 'T3'; // 참관 선생님은 이 차시까지만 열어 본다
+  function gLocked(d) { return isGO() && T.dests.indexOf(d) > T.dests.indexOf(DEST[G_UPTO]); }
   function isT() { return !!sessionStorage.getItem('gastrip.tpin') || isG(); }
   function rankIdx() { var n = stampCount(), ix = 0; for (var j = 1; j < T.ranks.length; j++) { if (S.miles >= T.ranks[j].min && n >= (T.ranks[j].st || 0)) ix = j; else break; } return ix; }
   function rank() { return T.ranks[rankIdx()]; }
@@ -208,6 +210,7 @@
     var h = location.hash.replace(/^#/, '').split('/');
     if (!S.profile && isT()) { S.profile = { cls: '0', num: '0', name: isG() ? '참관 선생님' : '대표님' }; save(); }
     if ((!S.profile || !sessionStorage.getItem('gastrip.in')) && !isT() && h[0] !== 'teacher') return viewRegister(S.profile);
+    if (h[0] === 'd' && DEST[h[1]] && gLocked(DEST[h[1]])) { location.hash = '#home'; setTimeout(function () { chip('참관 모드에서는 3차시까지 볼 수 있어요'); }, 50); return; }
     if (h[0] === 'd' && DEST[h[1]]) return viewDest(DEST[h[1]], h[2] == null ? -1 : Math.max(0, parseInt(h[2], 10) || 0));
     cur = { dest: null };
     if (h[0] === 'teacher') return viewTeacher();
@@ -404,7 +407,7 @@
     if (next) { var needM = Math.max(0, next.min - S.miles), needS = Math.max(0, (next.st || 0) - n); nx = '<b>' + next.name + '</b>까지 ' + [needM ? needM + ' 마일' : '', needS ? '도장 ' + needS + '개' : ''].filter(Boolean).join(', ') + ' 남았어요'; } else nx = '가장 높은 등급이에요!';
     var lo = r.min, hi = next ? next.min : r.min + 1, pc = next ? Math.min(100, (S.miles - lo) / (hi - lo) * 100) : 100;
     var h = '<header class="top"><div class="who">' + mascot(72) + '<div><a class="rk" href="#home/rank">Lv.' + (ri + 1) + ' ' + r.name + ' ›</a><h1>' + esc(S.profile.name) + ' <small>' + esc(S.profile.cls) + '반 ' + esc(S.profile.num) + '번</small></h1></div><div class="mbox"><b>' + S.miles + '</b><span>마일</span></div><button class="btn sm outbtn" data-act="reset">나가기</button></div>' +
-      '<div class="mbar" role="img" aria-label="다음 등급까지 진행"><i style="width:' + pc.toFixed(0) + '%"></i></div><p class="nx">' + nx + '</p></header><main class="home">' + (isG() ? '<p class="tbar"><b>🎩 참관 모드</b> 모든 장을 잠금 없이 둘러보실 수 있고, 해 보신 활동은 저장되지 않습니다. <a href="#teacher">1학년 ' + GCLS + '반 기록 보기</a> · <button class="linkbtn" data-act="tlogout">참관 끝내기</button></p>' : isT() ? '<p class="tbar"><b>교사 모드</b> 모든 장을 잠금 없이 넘길 수 있고, 마일과 기록은 쌓이지 않아요. <a href="#teacher">대표님 사무실</a> <button class="linkbtn" data-act="tlogout">교사 모드 끄기</button></p>' : '');
+      '<div class="mbar" role="img" aria-label="다음 등급까지 진행"><i style="width:' + pc.toFixed(0) + '%"></i></div><p class="nx">' + nx + '</p></header><main class="home">' + (isG() ? '<p class="tbar"><b>🎩 참관 모드</b> 1~3차시를 잠금 없이 둘러보실 수 있고, 해 보신 활동은 저장되지 않습니다. <a href="#teacher">1학년 ' + GCLS + '반 기록 보기</a> · <button class="linkbtn" data-act="tlogout">참관 끝내기</button></p>' : isT() ? '<p class="tbar"><b>교사 모드</b> 모든 장을 잠금 없이 넘길 수 있고, 마일과 기록은 쌓이지 않아요. <a href="#teacher">대표님 사무실</a> <button class="linkbtn" data-act="tlogout">교사 모드 끄기</button></p>' : '');
     P.pass += '<section class="card passport"><h2>내 입자 여권 <span class="cnt">도장 ' + n + ' / 9</span></h2><div class="pgrid">';
     ['01', '02', '03'].forEach(function (s) {
       P.pass += '<div class="prow"><div class="pstd"><b>' + T.stds[s].short + '</b><span>' + T.stds[s].code + '</span></div>' + stampHTML(s, 'see') + stampHTML(s, 'meas') + stampHTML(s, 'part') + '</div>';
@@ -415,6 +418,7 @@
     P.trip += '<ol class="route">';
     T.dests.forEach(function (d) {
       var p = destProgress(d), tot = d.steps.length, fin = p >= tot;
+      if (gLocked(d)) { P.trip += '<li><span class="dcard glock" style="--c:' + d.color + '" aria-disabled="true"><span class="dic">🔒</span><span class="dtx"><small>' + d.period + ' · ' + d.page + '</small><b>' + d.place + '</b><em>참관 모드에서는 3차시까지 볼 수 있어요</em></span></span></li>'; return; }
       P.trip += '<li><a class="dcard' + (fin ? ' fin' : '') + '" href="#d/' + d.id + '" style="--c:' + d.color + '"><span class="dic">' + d.icon + '</span><span class="dtx"><small>' + d.period + ' · ' + d.page + '</small><b>' + d.place + '</b><em' + (d.cq ? ' class="dcq" title="' + esc(d.title) + '">🧭 ' + d.cq : '>' + d.title) + '</em></span><span class="dpg">' + (fin ? '완료' : p + '/' + tot) + '</span></a></li>';
     });
     P.trip += '</ol>';
@@ -1742,6 +1746,7 @@
   function linePeriods() {
     var out = [];
     T.dests.forEach(function (d) {
+      if (gLocked(d)) return;
       var gst = d.steps.filter(function (x) { return x.type === 'gen'; })[0], dst = d.steps.filter(function (x) { return x.type === 'debate'; })[0], ln = d.steps.filter(function (x) { return x.type === 'line'; })[0], it = [];
       if (gst) it.push({ k: 'gen', label: gst.mode === 'tmp' ? '규칙 찾기' : '일반화 문장', q: gst.q });
       if (dst) it.push({ k: 'deb', label: '생각 나누기', q: dst.q, opts: dst.opts, evidence: dst.evidence });
