@@ -204,6 +204,7 @@
   var cur = { dest: null, step: 0 }, sim = null;
   var LIVE_T = null;
   function route() {
+    if (typeof syLock === 'function' && syLock()) { var sh = SY.st.h; if (location.hash !== sh) { location.replace(sh); toast('<p>🔗 지금은 선생님 화면을 따라가는 중이에요.</p>'); return; } }
     if (typeof qzLive === 'function' && cur && cur.dest && qzLive() && location.hash !== '#d/' + cur.dest.id + '/' + cur.slide) { location.replace('#d/' + cur.dest.id + '/' + cur.slide); toast('<p>🎮 다 함께 퀴즈가 끝날 때까지 이 화면에 있어요.</p>'); return; }
     clearInterval(LIVE_T); camBtnSync();
     if (sim) { sim.stop(); sim = null; }
@@ -584,6 +585,7 @@
   function go(dir) {
     var d = cur.dest; if (!d || $('.celeb')) return;
     if (dir > 0 && cur.locked) { toast('<p>🔒 ' + cur.why + '</p>'); return; }
+    if (syLock()) { toast('<p>🔗 지금은 선생님 화면을 따라가는 중이에요. 선생님이 넘겨 줄 거예요.</p>'); return; }
     if (qzLive()) { toast('<p>🎮 다 함께 퀴즈가 끝날 때까지 이 화면에 있어요.</p>'); return; } // 퀴즈 중에는 학생이 다른 장으로 가지 못한다
     var ni = cur.slide + dir; if (ni < 0) return;
     if (ni >= cur.slides.length) { location.hash = '#home'; return; }
@@ -1729,7 +1731,7 @@
     else if (act === 'lookrand') { S.look = {}; for (var lk in LOOK) { var arr = LOOK[lk]; S.look[lk] = arr[Math.floor(Math.random() * arr.length)][0]; } if (S.look.move === 'off') S.look.move = 'right'; save(); var y2 = window.scrollY; viewHome(); window.scrollTo(0, y2); }
     else if (act === 'lookreset') { S.look = {}; save(); var y3 = window.scrollY; viewHome(); window.scrollTo(0, y3); }
     else if (act === 'wear') { if (b.dataset.lock) PREV = PREV === b.dataset.id ? null : b.dataset.id; else { PREV = null; S.wear[b.dataset.id] = !S.wear[b.dataset.id]; save(); } var y = window.scrollY; viewHome(); window.scrollTo(0, y); }
-    else if (act === 'blank') { b.classList.add('on'); b.removeAttribute('data-act'); if (!document.querySelector('.blank:not(.on)')) { S.seen[pfx(d, i) + cur.sl.j] = 1; save(); mile('c.' + pfx(d, i) + cur.sl.j, 2); } check(); }
+    else if (act === 'blank') { b.classList.add('on'); b.removeAttribute('data-act'); sySend(); if (!document.querySelector('.blank:not(.on)')) { S.seen[pfx(d, i) + cur.sl.j] = 1; save(); mile('c.' + pfx(d, i) + cur.sl.j, 2); } check(); }
     else if (act === 'lab') { S.lab.press[b.dataset.k] = b.dataset.v; drawLab(d, st, i); check(); }
     else if (act === 'labreplay') drawLab(d, st, i);
     else if (act === 'spart') { var DP = S.data[st.kind] = S.data[st.kind] || {}; DP.part = b.dataset.p; save(); document.querySelectorAll('.spart button').forEach(function (x3) { x3.classList.toggle('on', x3 === b); }); var sv = $('.svols'); if (sv) sv.className = 'svols part-' + DP.part; var sh = $('#sparthint'); if (sh) sh.remove(); chip(DP.part === 'e' ? '20, 18, 16 … 8 mL를 재요' : '20, 19, 17 … 7 mL를 재요'); }
@@ -2182,6 +2184,44 @@
   }
   function camClose() { var ov = document.getElementById('camov'); if (ov) ov.hidden = true; CAM.on = false; camStop(); document.body.classList.remove('camopen'); if (document.fullscreenElement) document.exitFullscreen(); }
   function camBtnSync() { camEl(); var b = document.getElementById('cambtn'); if (b) b.hidden = !(isT() && !isG()); if (!isT() && CAM.on) camClose(); }
+  /* ---------- 학생 화면 따라오기: 선생님이 넘기는 장과 여는 빈칸을 학생 태블릿이 그대로 따라온다 ---------- */
+  var SY = { on: sessionStorage.getItem('gastrip.sync') ? true : false, cls: sessionStorage.getItem('gastrip.sync') || '', st: null, t: null, sent: '', busy: 0 };
+  function syKey(c) { return String(c) + '#sync'; }
+  function syHere() { return cur && cur.dest && /^#d\//.test(location.hash) ? '#d/' + cur.dest.id + '/' + cur.slide : ''; }
+  function syBlanks() { return [].map.call(document.querySelectorAll('.bigcard .blank'), function (x) { return x.classList.contains('on') ? 1 : 0; }); }
+  function sySend(force) { // 선생님: 지금 장과 열린 빈칸을 보낸다
+    if (!SY.on || !isTP()) return; setTimeout(function () { var h = syHere(); if (!h) return; var st = { on: true, h: h, bl: syBlanks(), at: Date.now() }, sig = h + JSON.stringify(st.bl);
+      if (!force && sig === SY.sent) return; SY.sent = sig; tpost({ action: 'qzset', pin: sessionStorage.getItem('gastrip.tpin'), cls: syKey(SY.cls), st: st }).catch(function () { SY.sent = ''; }); }, 60); }
+  function syLock() { return !isT() && !!(SY.st && SY.st.on && SY.st.h && Date.now() - SY.st.at < 3 * 3600 * 1000); }
+  function syApply() { // 학생: 선생님 장으로 옮기고 빈칸을 똑같이 연다
+    if (!syLock()) return; var st = SY.st;
+    if (location.hash !== st.h) { location.replace(st.h); return; }
+    var bs = document.querySelectorAll('.bigcard .blank'); (st.bl || []).forEach(function (v, k) { var x = bs[k]; if (v && x && !x.classList.contains('on')) { x.classList.add('on'); x.removeAttribute('data-act'); } });
+  }
+  function syPoll() {
+    if (SY.busy || !CFG.API_URL || isT() || !/^#d\//.test(location.hash) || !S.profile || S.profile.cls === '0' || !sessionStorage.getItem('gastrip.in')) return; SY.busy = 1;
+    tpost({ action: 'qzget', cls: syKey(S.profile.cls) }).then(function (r) { SY.busy = 0; var was = syLock(); SY.st = r && r.st || null; if (syLock()) syApply(); else if (was) toast('<p>🔓 이제 자유롭게 넘겨 봐요.</p>'); syBar(); }).catch(function () { SY.busy = 0; });
+  }
+  function syBar() { var el = document.getElementById('sybar'); if (!el) { el = document.createElement('div'); el.id = 'sybar'; el.className = 'sybar'; document.body.appendChild(el); } var on = syLock(); el.hidden = !on; if (on) el.textContent = '🔗 선생님 화면을 따라가는 중이에요'; }
+  setInterval(syPoll, 3000); setTimeout(syPoll, 800);
+  window.addEventListener('hashchange', function () { if (SY.on) sySend(); if (syLock()) setTimeout(syApply, 80); syBtn(); });
+  function syBtn() { // 선생님 화면 왼쪽 아래 스위치
+    var b = document.getElementById('sybtn');
+    if (!b) { b = document.createElement('button'); b.id = 'sybtn'; b.type = 'button'; b.className = 'cambtn sybtn'; document.body.appendChild(b);
+      b.addEventListener('click', function () {
+        if (SY.on) { SY.on = false; sessionStorage.removeItem('gastrip.sync'); tpost({ action: 'qzset', pin: sessionStorage.getItem('gastrip.tpin'), cls: syKey(SY.cls), st: { on: false, at: Date.now() } }); chip('학생 화면 따라오기를 껐어요'); syBtn(); return; }
+        var p = document.getElementById('sypop'); if (p) { p.remove(); return; }
+        p = document.createElement('div'); p.id = 'sypop'; p.className = 'sypop'; p.innerHTML = '<p><b>🔗 학생 화면 따라오기</b><br><span class="tiny">켜면 이 반 학생들 태블릿이 선생님이 보는 장으로 따라오고, 여는 빈칸도 같이 열려요. 학생은 마음대로 넘기지 못해요.</span></p><label class="tgcls">반 <input id="sycls" inputmode="numeric" maxlength="2" value="' + esc(SY.cls || TS.qcls || TS.cls || '1') + '"></label> <button type="button" class="btn pri sm" id="syok">켜기</button> <button type="button" class="btn sm" id="syno">닫기</button>';
+        document.body.appendChild(p);
+        p.querySelector('#syno').onclick = function () { p.remove(); };
+        p.querySelector('#syok').onclick = function () { SY.cls = p.querySelector('#sycls').value.trim() || '1'; SY.on = true; sessionStorage.setItem('gastrip.sync', SY.cls); SY.sent = ''; p.remove(); sySend(true); chip(SY.cls + '반 학생 화면이 따라와요'); syBtn(); };
+      }); }
+    var show = isTP() && /^#d\//.test(location.hash); b.hidden = !show; b.classList.toggle('on', SY.on);
+    b.textContent = SY.on ? '🔗 따라오는 중 · ' + SY.cls + '반 (끄기)' : '🔗 학생 화면 따라오기';
+    if (!show) { var pp = document.getElementById('sypop'); if (pp && pp.remove) pp.remove(); }
+  }
+  setTimeout(syBtn, 300);
+
   /* ---------- 실험 그래프 바로 보기: 학생 화면에서 수업하다가 사무실로 가지 않고 그 자리에서 실시간 그래프를 크게 띄운다 ---------- */
   var GOV = { on: false, t: null };
   function govDest() { var h = location.hash.replace(/^#/, '').split('/'), d = h[0] === 'd' && DEST[h[1]]; if (!d) return null;
