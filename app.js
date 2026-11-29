@@ -602,12 +602,12 @@
     if (sl.k === 'expa' || sl.k === 'expb') cur.why = sl.k === 'expa' ? '실험을 마치면 ‘우리 모둠 실험 완료’를 눌러요' : '질문에 답하고, 설명을 끝까지 보고, 빈칸을 눌러요';
     if (st && !ok && !isT() && !d.open && (st.type === 'vac' || st.team)) { // 2팀 교대 실험: 한 실험만 끝내도 그 실험의 입자 모형과 '입자로 설명하기'로 갈 수 있다
       var dd = dataDoneIn(d), vd = vacDoneIn(d), pass = st.type === 'vac' ? (dd ? '주사기 실험을 끝냈으니 넘어가도 돼요. 감압 용기 측정은 실험 바구니를 바꾼 뒤 돌아와서 해요' : '') :
-        st.team === 'syr' ? (vd && !dd ? '감압 용기 팀은 넘어가서 펌프 모형부터 해도 돼요. 주사기 쪽 모형과 설명은 주사기 실험을 한 뒤 돌아와서 해요' : '') :
-        (dd && !vd ? '주사기 팀은 넘어가도 돼요. 펌프 쪽 모형과 설명은 감압 용기 실험을 한 뒤 돌아와서 해요' : '');
+        st.team === 'syr' ? (vd && !dd ? 'B팀(감압 용기 먼저)은 넘어가서 펌프 모형부터 해도 돼요. 주사기 쪽 모형과 설명은 주사기 실험을 한 뒤 돌아와서 해요' : '') :
+        (dd && !vd ? 'A팀(주사기 먼저)은 넘어가도 돼요. 펌프 쪽 모형과 설명은 감압 용기 실험을 한 뒤 돌아와서 해요' : '');
       if (pass) { cur.locked = false; hk.className = 'hintkey lockmsg'; hk.textContent = pass; nx.classList.remove('lock'); nx.setAttribute('aria-disabled', false); return; }
       if (st.type === 'vac') cur.why = '주사기 실험이나 감압 용기 실험 중 하나를 끝내면 넘어갈 수 있어요';
     }
-    if (st && st.free && sl.k === 'whole' && !ok && !isT() && !d.open) { var hk0 = $('#hintkey'); if (hk0) { hk0.className = 'hintkey lockmsg'; hk0.textContent = '감압 용기 먼저 하는 팀은 넘어가도 돼요. 주사기 측정은 실험 바구니를 바꾼 뒤 꼭 돌아와서 해요'; } nx.classList.remove('lock'); nx.setAttribute('aria-disabled', false); return; }
+    if (st && st.free && sl.k === 'whole' && !ok && !isT() && !d.open) { var hk0 = $('#hintkey'); if (hk0) { hk0.className = 'hintkey lockmsg'; hk0.textContent = 'B팀(감압 용기 먼저)은 넘어가도 돼요. 주사기 측정은 실험 바구니를 바꾼 뒤 꼭 돌아와서 해요'; } nx.classList.remove('lock'); nx.setAttribute('aria-disabled', false); return; }
     nx.classList.toggle('lock', cur.locked); nx.setAttribute('aria-disabled', cur.locked);
     hk.className = 'hintkey' + (cur.locked ? ' lockmsg' : ok && sl.k !== 'hero' && sl.k !== 'clear' && sl.k !== 'ex' && sl.k !== 'labs' ? ' okmsg' : '');
     hk.textContent = cur.locked ? '🔒 ' + cur.why : (hk.className.indexOf('okmsg') > 0 ? '✓ 완료 · ' : '') + '← → 키 · 밀어서 넘기기';
@@ -930,7 +930,7 @@
       '<div class="vacman"><label>손으로 기록 <input id="vacin" type="number" step="0.01" min="0" max="1.2" inputmode="decimal" placeholder="예: 0.85"> 기압</label><button class="btn sm" data-act="vadd">추가</button></div>' +
       '<div class="btns"><button class="btn sm" data-act="vundo">마지막 기록 지우기</button><button class="btn sm" data-act="vclear">처음부터 다시</button><button class="btn sm" data-act="vsample">예시 자료 보기</button></div></div>' +
       '<div id="vacbox"></div>' +
-      (CFG.API_URL ? '<div class="card gath"><h3>👥 모둠 자료 모으기</h3><p class="tiny" style="margin:0 0 8px">' + (teamOf(d) ? '내 기록을 마쳤으면 버튼만 눌러요. <b>' + esc(teamOf(d)) + '모둠</b> 모둠원의 기록이 아래에 함께 모여요.' : '내 기록을 마쳤으면, 모둠원과 <b>같은 모둠 번호</b>를 쓰고 버튼을 눌러요. 모둠원의 기록이 아래에 함께 모여요.') + '</p><div class="vacman"><label>모둠 <input id="vgroup" type="number" min="1" max="12" inputmode="numeric" value="' + esc(String(vacS().group || '')) + '" placeholder="번호"' + (teamOf(d) ? ' readonly title="먼저 할 실험 고르기에서 정한 모둠 번호"' : '') + '></label><button class="btn sm pri" data-act="vgather">👥 모둠 자료 모으기</button></div><p class="tiny" id="vgmsg" aria-live="polite"></p><div id="vacgrp"></div></div>' : '') +
+      (CFG.API_URL ? '<div class="card gath"><h3>👥 모둠 자료 모으기</h3><p class="tiny" style="margin:0 0 8px">' + (teamOf(d) ? '내 기록을 마쳤으면 버튼만 눌러요. <b>' + esc(teamOf(d)) + '모둠</b> 모둠원의 기록이 아래에 함께 모여요.' : '내 기록을 마쳤으면, 모둠원과 <b>같은 모둠 번호</b>를 쓰고 버튼을 눌러요. 모둠원의 기록이 아래에 함께 모여요.') + '</p><div class="vacman"><label>모둠 <input id="vgroup" type="number" min="1" max="12" inputmode="numeric" value="' + esc(String(vacS().group || '')) + '" placeholder="번호"' + (teamOf(d) ? ' readonly title="우리 팀 고르기에서 정한 모둠 번호"' : '') + '></label><button class="btn sm pri" data-act="vgather">👥 모둠 자료 모으기</button></div><p class="tiny" id="vgmsg" aria-live="polite"></p><div id="vacgrp"></div></div>' : '') +
       '<div id="vacq"></div>';
   };
   AFTER.vac = function (d, st, i) { drawVac(d, st, i); sPaint(); var gi = $('#vgroup'); if (gi) gi.addEventListener('change', function () { var V = vacS(); V.group = gi.value.trim(); save(); if (V.rows.length && !V.sample) sync('vac', { group: V.group, rows: V.rows }); }); };
@@ -1370,7 +1370,7 @@
   STEP.pick = function (d, st, i) {
     var tm = teamOf(d), nums = []; for (var n = 1; n <= (st.teams || 8); n++) nums.push(n);
     return '<div class="card"><p class="h4">① 우리 모둠 번호 <small class="tiny">(내 번호가 아니라 모둠 번호예요)</small></p><div class="teamnums">' + nums.map(function (n) { return '<button class="btn' + (String(n) === tm ? ' on' : '') + '" data-act="team" data-n="' + n + '" aria-pressed="' + (String(n) === tm) + '">' + n + '모둠</button>'; }).join('') + '</div>' +
-      '<p class="h4" style="margin-top:18px">② 먼저 할 실험</p><p class="prompt">' + st.prompt + '</p>' + (tm ? '' : '<p class="hint">먼저 위에서 모둠 번호를 골라요.</p>') + '<div class="pickgo">' + st.opts.map(function (o) {
+      '<p class="h4" style="margin-top:18px">' + (st.h2 || '② 먼저 할 실험') + '</p><p class="prompt">' + st.prompt + '</p>' + (tm ? '' : '<p class="hint">먼저 위에서 모둠 번호를 골라요.</p>') + '<div class="pickgo">' + st.opts.map(function (o) {
       var si = pickTarget(d, o[1]), done = si >= 0 && DONE[o[1]] && DONE[o[1]](d, d.steps[si], si);
       return '<button class="btn pickbtn' + (done ? ' ok' : '') + '" data-act="gostep" data-t="' + o[1] + '"' + (tm ? '' : ' disabled') + '>' + (done ? '✓ ' : '') + esc(o[0]) + '<small>' + esc(o[2] || '') + '</small></button>';
     }).join('') + '</div>' + (st.note ? '<p class="hint">' + st.note + '</p>' : '') + '</div>';
