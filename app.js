@@ -555,7 +555,7 @@
     else if (sl.k === 'pq') body += '<p class="s-kicker">' + kick + '</p>' + mcq('p.' + sl.id, T.pool[sl.id], 'quiz', 0);
     else if (sl.k === 'card') {
       var c = st.cards[sl.j], seen = S.seen[pfx(d, sl.si) + sl.j];
-      if (covered(d, st, sl.j)) body += '<p class="s-kicker">' + kick + '</p><article class="bigcard lookup"><div class="luic">👀</div><h2 class="s-title">고개를 들어 선생님을 봐요</h2><p class="s-body">지금은 선생님이 설명하는 시간이에요. 태블릿은 잠시 내려놓고, 선생님과 큰 화면에 집중해요.</p>' + (c.lq ? '<div class="lqbox"><p class="lqh">🎧 듣고 골라요</p>' + mcq(pfx(d, sl.si) + 'lq' + sl.j, c.lq, 'retry', 0) + '</div>' : '') + '<p class="tiny">선생님이 넘기라고 하면 ‘다음 ▶’을 눌러요. 수업에서 이 부분을 지나간 뒤에는 다시 와서 내용을 볼 수 있어요.</p></article>';
+      if (covered(d, st, sl.j)) body += '<p class="s-kicker">' + kick + '</p><article class="bigcard lookup"><div class="luic">👀</div><h2 class="s-title">고개를 들어 선생님을 봐요</h2><p class="s-body">' + (c.lq ? '선생님 설명을 잘 듣고, 아래 질문에 답해요.' : '지금은 선생님이 설명하는 시간이에요. 태블릿은 잠시 내려놓고, 선생님과 큰 화면에 집중해요.') + '</p>' + (c.lq ? '<div class="lqbox"><p class="lqh">🎧 듣고 골라요</p>' + mcq(pfx(d, sl.si) + 'lq' + sl.j, c.lq, 'retry', 0) + '</div>' : '') + '<p class="tiny">선생님이 넘기라고 하면 ‘다음 ▶’을 눌러요. 수업에서 이 부분을 지나간 뒤에는 다시 와서 내용을 볼 수 있어요.</p></article>';
       else body += '<p class="s-kicker">' + kick + '</p><article class="bigcard"><h2 class="s-title">' + c.h + '</h2><p class="s-body">' + (seen ? c.b : c.b.replace(/<b>/g, '<b class="blank" data-act="blank" role="button" tabindex="0">')) + '</p></article>';
     }
     else if (sl.k === 'ex') body += exSimHTML(d, st, sl.si);

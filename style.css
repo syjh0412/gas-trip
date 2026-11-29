@@ -581,3 +581,5 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .lqbox { background: #fff; color: #1B1F3B; border-radius: 16px; padding: 14px 16px 6px; margin: 20px auto 0; max-width: 640px; text-align: left; }
 .lqh { margin: 0 0 4px; font-weight: 800; color: #2F4BD8; }
 .lqbox .q { font-size: 18px; } .lqbox .fb { color: #1B1F3B; }
+.bigcard.lookup { padding: 26px 24px 20px; } .bigcard.lookup .luic { font-size: 48px; margin-bottom: 4px; }
+.bigcard.lookup .s-title { margin-bottom: 6px; } .bigcard.lookup .lqbox { margin-top: 12px; }
