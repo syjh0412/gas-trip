@@ -1740,9 +1740,16 @@
     rowsReq(TS.cls).then(function (res) { if (res.error) throw new Error(res.error); TS.rows = res.rows || []; TS.msg = TS.rows.length + '건을 불러왔어요.'; viewTeacher(); }).catch(function (e) { TS.msg = '불러오지 못했어요. (' + e.message + ')'; viewTeacher(); });
   };
   TEACH.tcopy = function (b) { var t = b.previousElementSibling.textContent; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = '복사했어요'; }); };
+  var EXPS = [{ k: 'boyle', title: '압력과 부피 (주사기)', cols: ['부피(mL)', '압력'], unit: '기압' }, { k: 'vac', title: '감압 용기', cols: ['펌프질 횟수', '기압'], unit: '기압' }, { k: 'charles', title: '온도와 부피', cols: ['온도(℃)', '부피'], unit: 'mL' }];
+  function expList(k) { // 한 학생에 한 줄, 번호 순
+    var m = {}; byKey([k]).forEach(function (r) { var v = r.val; if (!v || v.sample || !(v.rows || []).length) return; m[r.cls + '|' + r.num] = r; });
+    return Object.keys(m).map(function (id) { var r = m[id]; return { cls: r.cls, num: +r.num, val: r.val, nm: /[*○]/.test(String(r.name || '')) ? String(r.name) : (isGO() ? maskName(r.name) : String(r.name || '')) }; }).sort(function (a, b) { return (a.cls - b.cls) || (a.num - b.num); });
+  }
   TEACH.tcsv = function () {
-    var out = [['반', '모둠', '종류', '단위', '가로값', '세로값']]; byKey(['boyle', 'charles']).forEach(function (r) { var v = r.val; (v.rows || []).forEach(function (x) { out.push([r.cls, v.group, r.key, v.unit, x[KIND[r.key].x], x[KIND[r.key].y]]); }); });
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + out.map(function (l) { return l.join(','); }).join('\n')], { type: 'text/csv' })); a.download = TS.cls + '반_실험자료.csv'; a.click();
+    var out = [['반', '번호', '이름', '모둠', '실험', '단위', '값1', '값2', '값1 이름', '값2 이름']];
+    EXPS.forEach(function (E) { expList(E.k).forEach(function (r) { (r.val.rows || []).forEach(function (x) { out.push([r.cls, r.num, r.nm, r.val.group || '', E.title, r.val.unit || E.unit, x[0], x[1], E.cols[0], E.cols[1]]); }); }); });
+    var q = function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(function (l) { return l.map(q).join(','); }).join('\n')], { type: 'text/csv' })); a.download = TS.cls + '반_실험자료.csv'; a.click();
   };
   function byKey(keys) { return TS.rows.filter(function (r) { return keys.indexOf(r.key) >= 0; }); }
   function students(rows) { var m = {}; (rows || TS.rows || []).forEach(function (r) { var id = r.cls + '|' + r.num; m[id] = m[id] || { cls: String(r.cls), num: r.num, name: /[*○]/.test(String(r.name || '')) ? String(r.name) : (isGO() ? maskName(r.name) : String(r.name)), t: 0 }; m[id][r.key] = r.val; if (r.t && r.t > m[id].t && r.key !== 'live') m[id].t = r.t; }); return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return (a.cls - b.cls) || (a.num - b.num); }); }
@@ -1840,14 +1847,17 @@
       });
       return h + '</tbody></table></div>';
     },
-    data: function () {
+    data: function () { // 학생 한 명씩 번호 순으로 (모둠 평균 아님)
       var h = '<div class="card scroll">' + (isGO() ? '' : '<button class="btn sm" data-act="tcsv">CSV로 내려받기</button>');
-      ['boyle', 'charles'].forEach(function (k) {
-        var seen = {}, K = KIND[k]; h += '<h3>' + (k === 'boyle' ? '압력과 부피' : '온도와 부피') + '</h3><table class="tbl"><thead><tr><th>모둠</th><th>단위</th><th>자료 (' + K.cols[0] + ', ' + K.cols[1] + ')</th></tr></thead><tbody>';
-        byKey([k]).forEach(function (r) { var v = r.val, g = v.group || r.num + '번'; if (seen[g] || v.sample) return; seen[g] = 1; h += '<tr><td>' + esc(g) + '</td><td>' + esc(v.unit) + '</td><td>' + v.rows.map(function (x) { return '(' + x[0] + ', ' + x[1] + ')'; }).join(' ') + '</td></tr>'; });
-        h += '</tbody></table>';
+      EXPS.forEach(function (E) {
+        var list = expList(E.k);
+        h += '<h3>' + E.title + ' <small class="tiny">' + list.length + '명</small></h3>';
+        if (!list.length) { h += '<p class="tiny">아직 올라온 자료가 없어요.</p>'; return; }
+        h += '<table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>모둠</th><th>단위</th><th>자료 (' + E.cols.join(', ') + ')</th></tr></thead><tbody>' + list.map(function (r) {
+          var v = r.val; return '<tr><td>' + r.num + '</td><td>' + esc(r.nm) + '</td><td>' + esc(v.group || '') + '</td><td>' + esc(v.unit || E.unit) + '</td><td>' + (v.rows || []).map(function (x) { return '(' + x[0] + ', ' + x[1] + ')'; }).join(' ') + '</td></tr>';
+        }).join('') + '</tbody></table>';
       });
-      return h + '<p class="tiny">예시 자료로 연습한 학생의 값은 빠져 있어요.</p></div>';
+      return h + '<p class="tiny">학생마다 한 줄씩, 번호 순으로 보여 줘요. 예시 자료로 연습한 학생의 값은 빠져 있어요.</p></div>';
     },
     lines: function () { return linesView(); },
     snorkl: function () {
