@@ -131,6 +131,25 @@ function expRows_(k) {
   });
   return out;
 }
+/** 보기 탭: 사람이 읽기 좋은 표. 매번 지우고 새로 쓴다. */
+function writeViews_(tabs) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), names = Object.keys(tabs), at = Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm');
+  names.forEach(function (name, idx) {
+    var rows = tabs[name]; if (!rows || !rows.length) return;
+    var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+    rows = rows.map(function (r) { r = r.map(function (c) { return c == null ? '' : c; }); while (r.length < w) r.push(''); return r; });
+    var sh = ss.getSheetByName(name) || ss.insertSheet(name, idx);
+    sh.clear();
+    var rg = sh.getRange(1, 1, rows.length, w);
+    rg.setNumberFormat('@').setValues(rows).setVerticalAlignment('top').setWrap(true);
+    sh.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#E8ECFB');
+    sh.setFrozenRows(1); sh.setFrozenColumns(Math.min(3, w));
+    sh.setColumnWidths(1, 2, 44); if (w >= 3) sh.setColumnWidth(3, 70);
+    if (w > 3) sh.setColumnWidths(4, w - 3, w > 8 ? 260 : 320);
+    sh.getRange(1, 1).setNote('앱에서 ' + at + '에 정리한 표예요. 고쳐도 앱에는 반영되지 않아요. 새로 정리하려면 대표님 사무실 › 학생 글 › ‘구글 시트에 보기 좋게 정리하기’를 누르세요.');
+  });
+  return { ok: true, tabs: names.length };
+}
 function liveRows_(cls) {
   var cache = CacheService.getScriptCache(), idxKey = 'live:ids:' + String(cls);
   var ids = (cache.get(idxKey) || '').split(',').filter(function (x) { return x; });
@@ -160,6 +179,10 @@ function doPost(e) {
     if (d.action === 'expc') { // 실험 그래프 빠른 갱신: 캐시만 읽는다 (학생 화면에서도 반 자료를 볼 수 있는 자료라 비밀번호 없음)
       if (EXP_KEYS.indexOf(String(d.key)) < 0) return out_({ error: 'not allowed' });
       return out_({ rows: expRows_(String(d.key)) });
+    }
+    if (d.action === 'views') { // 선생님 화면에서 만든 '보기' 표를 탭마다 새로 쓴다 (data 탭은 그대로)
+      if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
+      return out_(writeViews_(d.tabs || {}));
     }
     if (d.action === 'livec') { // 실시간 현황판 빠른 갱신: 접속 신호만
       if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });

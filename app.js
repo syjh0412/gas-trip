@@ -1697,6 +1697,39 @@
   TEACH.lcls = function (b) { TS.lcls = b.dataset.c; TS.lErr = ''; viewTeacher(); };
   TEACH.lkind = function (b) { TS.lk = b.dataset.k; viewTeacher(); };
   TEACH.lper = function (b) { TS.lp = b.dataset.p; viewTeacher(); };
+  /* ---------- 구글 시트에 '보기' 탭 만들기: data 탭(앱 저장용)은 그대로 두고, 사람이 읽기 좋은 표를 따로 쓴다 ---------- */
+  function plainOf(html) { return String(html || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+  function sheetTabs(rows) {
+    var all = students(rows).filter(function (x) { return /^[1-9]\d?$/.test(String(x.cls)) && x.num > 0; }), PS = linePeriods(), tabs = {}, base = function (x) { return [x.cls, x.num, x.name]; };
+    [['gen', '📝 일반화 문장'], ['deb', '💬 생각 나누기'], ['refl', '🔁 돌아보기'], ['line', '✏️ 여행 안내 한 줄']].forEach(function (kk) {
+      var cols = PS.map(function (p) { return { p: p, it: p.items.filter(function (x) { return x.k === kk[0]; })[0] }; }).filter(function (c) { return c.it; });
+      if (!cols.length) return;
+      tabs[kk[1]] = [['반', '번호', '이름'].concat(cols.map(function (c) { return c.p.label.replace(/\s*[^\s가-힣0-9~·]+\s*/, ' ').trim(); }))].concat(all.map(function (x) { return base(x).concat(cols.map(function (c) { return plainOf(lineText(x, c.p.id, kk[0], c.it)); })); }));
+    });
+    var big = [['반', '번호', '이름', '큰 생각 잇기']]; all.forEach(function (x) { if (x.think && x.think.big) big.push(base(x).concat([x.think.big])); }); tabs['🎓 큰 생각 잇기'] = big;
+    var ex = [['반', '번호', '이름', '모둠', '실험', '단위', '자료 (' + '값1, 값2)', '점 수']];
+    EXPS.forEach(function (E) { all.forEach(function (x) { var v = x[E.k]; if (!v || v.sample || !(v.rows || []).length) return; ex.push(base(x).concat([v.group || '', E.title + ' · ' + E.cols.join(', '), v.unit || E.unit, v.rows.map(function (r) { return '(' + r[0] + ', ' + r[1] + ')'; }).join(' '), v.rows.length])); }); });
+    tabs['🧪 실험 자료'] = ex;
+    var dd = T.dests.filter(function (d) { return d.steps && d.steps.length; });
+    tabs['📊 진행 현황'] = [['반', '번호', '이름', '마일리지', '도장 수'].concat(dd.map(function (d) { return d.period + ' (마친 단계/전체)'; }))].concat(all.map(function (x) {
+      var g = x.progress || {}, st = 0; Object.keys(g.stamps || {}).forEach(function (k) { st += Object.keys(g.stamps[k] || {}).filter(function (z) { return g.stamps[k][z]; }).length; });
+      return base(x).concat([g.miles || 0, st]).concat(dd.map(function (d) { var n = Object.keys((g.done || {})[d.id] || {}).length; return n ? n + '/' + d.steps.length : ''; }));
+    }));
+    var qd = dd.map(function (d) { var q = d.steps.filter(function (s2) { return s2.type === 'quiz'; })[0]; return q ? { d: d, ids: q.ids } : null; }).filter(Boolean);
+    tabs['❓ 자격시험 연습'] = [['반', '번호', '이름', '맞힌 수 (첫 시도)', '푼 문제 수'].concat(qd.map(function (q) { return q.d.period + ' (맞힘/푼)'; }))].concat(all.map(function (x) {
+      var z = x.quiz || {}, ok = 0, n = 0; Object.keys(z).forEach(function (k) { n++; ok += z[k] ? 1 : 0; });
+      return base(x).concat([ok, n]).concat(qd.map(function (q) { var a = 0, b = 0; q.ids.forEach(function (id) { if (z[id] != null) { b++; a += z[id] ? 1 : 0; } }); return b ? a + '/' + b : ''; }));
+    }));
+    return tabs;
+  }
+  TEACH.sheetviews = function (b) {
+    var m = $('#svmsg'); if (b) b.disabled = true; if (m) m.textContent = '1~4반 자료를 모으는 중… (10초쯤 걸려요)';
+    Promise.all(['1', '2', '3', '4'].map(function (c) { return rowsReq(c).then(function (r) { if (r.error) throw new Error(r.error); return r.rows || []; }); })).then(function (rs) {
+      var tabs = sheetTabs([].concat.apply([], rs)); if (m) m.textContent = '구글 시트에 쓰는 중…';
+      return tpost({ action: 'views', pin: sessionStorage.getItem('gastrip.tpin'), tabs: tabs });
+    }).then(function (r) { if (r.error) throw new Error(r.error); if (m) m.innerHTML = '구글 시트에 정리했어요 (' + new Date().toLocaleTimeString('ko-KR') + '). 시트 아래쪽 탭에서 📝 💬 🧪 📊 ❓ 로 시작하는 탭을 보세요.'; })
+      .catch(function (e) { if (m) m.textContent = '정리하지 못했어요: ' + e.message; }).then(function () { if (b) b.disabled = false; });
+  };
   function linePeriods() {
     var out = [];
     T.dests.forEach(function (d) {
@@ -1725,7 +1758,7 @@
     var cls = isGO() ? [GCLS] : ['1', '2', '3', '4', '5'], cc = TS.lcls, L = cc && TS.lr[cc];
     var h = '<div class="card"><p class="tiny" style="margin:0 0 8px">① 반을 고르고, ② 차시를 고르면 그 차시의 글이 종류별로 칸에 나와요.</p><nav class="ttabs" style="margin:0">' + cls.map(function (c) { return '<button data-act="lcls" data-c="' + c + '" class="' + (c === cc ? 'on' : '') + '">' + c + '반</button>'; }).join('') + '</nav>';
     if (cc) h += '<p style="margin:10px 0 0"><button class="btn sm" data-act="lreload"' + (TS.lBusy ? ' disabled' : '') + '>' + cc + '반 다시 불러오기</button> <span class="tiny">' + (TS.lBusy === cc ? cc + '반 글을 불러오는 중…' : esc(TS.lErr || (L ? cc + '반 ' + students(L.rows).length + '명 기록 · ' + new Date(L.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + '에 불러옴' : ''))) + '</span></p>';
-    h += '</div>';
+    h += (isGO() ? '' : '<p style="margin:10px 0 0"><button class="btn sm" data-act="sheetviews">📋 구글 시트에 보기 좋게 정리하기 (1~4반)</button> <span class="tiny" id="svmsg" aria-live="polite">학생 글, 실험 자료, 진행 현황, 문제 풀이를 시트의 탭별 표로 만들어요.</span></p>') + '</div>';
     if (!L) return h;
     var all = students(L.rows), mine = all.filter(function (s) { return s.cls === cc; }), PS = linePeriods();
     var P = PS.filter(function (p) { return p.id === TS.lp; })[0] || PS[0];
