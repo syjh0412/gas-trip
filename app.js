@@ -1547,7 +1547,7 @@
     var item = st.ph === 'end' ? null : qzItem(st.qi), ans = QZ.res.filter(function (r) { return r.a && r.a[st.qi]; }), cnt = [0, 0, 0, 0];
     ans.forEach(function (r) { var c = r.a[st.qi].c; if (c >= 0 && c < 4) cnt[c]++; });
     var ctl = st.ph === 'q' ? '<button class="btn pri" data-act="qzrev">정답 공개</button>' : st.ph === 'rev' ? (st.qi + 1 < n ? '<button class="btn pri" data-act="qznext">다음 문제 ▶</button>' : '<button class="btn pri" data-act="qzend">🏁 최종 순위</button>') : '';
-    bar += '<span class="qzprog">' + (st.ph === 'end' ? '최종 순위' : (st.qi + 1) + ' / ' + n + ' 문제') + '</span><span class="qzcnt">응답 <b>' + (st.ph === 'end' ? QZ.res.length : ans.length) + '</b>명</span>' + ctl + '<button class="btn sm" data-act="qzoff">퀴즈 닫기</button></div>';
+    bar += '<span class="qzprog">' + (st.ph === 'end' ? '최종 순위' : (st.qi + 1) + ' / ' + n + ' 문제') + '</span><span class="qzcnt">응답 <b>' + (st.ph === 'end' ? QZ.res.length : ans.length) + '</b>명</span>' + ctl + '<button class="btn sm" data-act="qzoff">' + (QZ.offAsk && Date.now() - QZ.offAsk < 5000 ? '한 번 더 누르면 퀴즈를 닫아요' : '퀴즈 닫기') + '</button></div>';
     if (st.ph === 'end') { var sc = qzScores(); box.innerHTML = '<div class="card qzhost">' + bar + '<p class="qzbig">🏆 최종 순위</p>' + (sc.length ? qzBoard(sc, 10) : '<p class="tiny">아직 답한 학생이 없어요.</p>') + '</div>'; return; }
     var left = Math.max(0, QZ_SEC - Math.floor((Date.now() - (st.t || st.at)) / 1000));
     if (st.ph === 'q' && left === 0 && QZ.auto !== st.run + '.' + st.qi) { QZ.auto = st.run + '.' + st.qi; setTimeout(function () { if (QZ.st && QZ.st.ph === 'q') qzSet({ run: st.run, qi: st.qi, ph: 'rev', t: st.t }); }, 50); }
@@ -1731,7 +1731,7 @@
     else if (act === 'qzrev') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'rev', t: QZ.st.t }); }
     else if (act === 'qznext') { var now2 = Date.now(); qzSet({ run: QZ.st.run, qi: QZ.st.qi + 1, ph: 'q', t: now2 }); }
     else if (act === 'qzend') { qzSet({ run: QZ.st.run, qi: QZ.st.qi, ph: 'end', board: qzScores().map(function (x) { return { num: x.num, name: x.name, score: x.score }; }) }); }
-    else if (act === 'qzoff') { if (!confirmBox(b, '한 번 더 누르면 퀴즈를 닫아요')) return; qzSet({ run: QZ.st ? QZ.st.run : '', ph: 'off' }); }
+    else if (act === 'qzoff') { if (!(QZ.offAsk && Date.now() - QZ.offAsk < 5000)) { QZ.offAsk = Date.now(); b.textContent = '한 번 더 누르면 퀴즈를 닫아요'; return; } QZ.offAsk = 0; qzSet({ run: QZ.st ? QZ.st.run : '', ph: 'off' }); }
     else if (act === 'debredo') { var rst = d.steps[cur.sl.si], rv = S.deb[d.id]; if (!rv || rv.pick == null || !(rv.ev || []).length) { $('#debmsg').textContent = '먼저 내 생각과 근거를 골라요.'; return; } rv.auto = debDraft(rst, rv); rv.why = rv.auto; $('#debtx').value = rv.auto; save(); }
     else if (act === 'debsave') { S.deb[d.id] = S.deb[d.id] || {}; S.deb[d.id].why = $('#debtx').value.trim(); if (S.deb[d.id].pick == null) { $('#debmsg').textContent = '먼저 내 생각을 골라요.'; return; } save(); syncThink(); var y8 = window.scrollY; rerender(); window.scrollTo(0, y8); $('#debmsg').textContent = debOK(d, st) ? '저장했어요.' : st.evidence ? ((S.deb[d.id].ev || []).length ? '한 줄을 조금 더 써 보세요.' : '근거를 하나 이상 골라요.') : '까닭을 조금 더 자세히 써 보세요. (10자 이상)'; check(); }
     else if (act === 'reflpick') { S.refl[d.id] = S.refl[d.id] || {}; S.refl[d.id].pick = +b.dataset.j; var rt = $('#refltx'); if (rt) S.refl[d.id].tx = rt.value; save(); rerender(); }
