@@ -983,7 +983,7 @@
     var ctx = cv.getContext('2d'), W = 640, H = 320, run = true, dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
     var CX0 = 24, CX1 = 330, CY0 = 30, CY1 = 300, GA0 = 112, GA1 = 218, PY0 = 96, PY1 = 234, LMIN = 22, LMAX = 236, HB0 = CX1 + 2, HB1 = CX1 + 40, R = 6, V0 = 3.2, N0 = 64;
-    var L = LMIN, tL = LMIN, ph = 'idle', A = false, B = false, ps = [], hist = [N0], strokes = 0, hits = [], frame = 0, pushT = 0, auto = 0, br = 34, bx = 120, by = 196;
+    var L = LMIN, tL = LMIN, ph = 'idle', A = false, B = false, ps = [], hist = [N0], strokes = 0, hits = [], frame = 0, pushT = 0, auto = 0, br = 18, bx = 125, by = 175;
     function inBalloon(x, y) { var dx = x - bx, dy = y - by; return dx * dx + dy * dy < (br + R + 4) * (br + R + 4); }
     while (ps.length < N0) { var x = CX0 + R + Math.random() * (CX1 - CX0 - 2 * R), y = CY0 + R + Math.random() * (CY1 - CY0 - 2 * R); if (inBalloon(x, y)) continue; var an = Math.random() * 6.283; ps.push({ x: x, y: y, vx: Math.cos(an), vy: Math.sin(an), r: 'c' }); }
     function nC() { return ps.filter(function (p) { return p.r === 'c'; }).length; }
@@ -1002,7 +1002,7 @@
       else if (ph === 'pull') { ph = 'pulled'; pushT = 0; paintBtns(); }
       if (ph === 'pulled') { pushT++; if (auto && pushT > 150) self.push(); }
       if (ph === 'push' && L === tL) { pushT++; if (pushT > 25) { ps.forEach(function (p) { if (p.r === 'p') { p.r = 'o'; p.x = (HB0 + HB1) / 2; p.y = PY0 + 4; p.vx = 0; p.vy = -1; } }); if (pushT > 40) { ph = 'idle'; B = false; strokes++; hist.push(nC()); paintBtns(); var S2 = S.lab.pump = S.lab.pump || { n: 0 }; S2.n++; save(); var ph0 = $('#pumphint'); if (ph0 && S2.n >= 3 && cur.dest) { var sd = cur.dest.steps[cur.sl.si]; ph0.parentNode.innerHTML = itemsHTML(cur.dest, sd, cur.sl.si, 'retry'); } check(); if (auto) { auto--; if (auto) setTimeout(function () { self.pull(); }, 300); } } } }
-      var px = CX1 + L, tb = Math.min(70, 34 * Math.cbrt(N0 / Math.max(6, nC()))); br += (tb - br) * 0.05;
+      var px = CX1 + L, tb = Math.min(95, 18 * Math.pow(N0 / Math.max(4, nC()), 0.75)); // 처음엔 작게, 입자가 줄수록 크게 (눈에 잘 띄도록 실제보다 과장) br += (tb - br) * 0.05;
       ps.forEach(function (p) {
         p.x += p.vx * V0; p.y += p.vy * V0;
         if (p.r === 'c') {
