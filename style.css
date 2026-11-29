@@ -578,3 +578,6 @@ body:has(.foot) .govbtn, body:has(.stg-nav) .govbtn { bottom: 162px; }
 .garrow { text-align: center; margin: 2px 0; font-weight: 800; color: #3B4BA8; }
 mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius: 4px; }
 .gbsyr mark.ghl { background: #C9D5FF; } .gbvac mark.ghl { background: #FFD3BD; }
+.lqbox { background: #fff; color: #1B1F3B; border-radius: 16px; padding: 14px 16px 6px; margin: 20px auto 0; max-width: 640px; text-align: left; }
+.lqh { margin: 0 0 4px; font-weight: 800; color: #2F4BD8; }
+.lqbox .q { font-size: 18px; } .lqbox .fb { color: #1B1F3B; }
