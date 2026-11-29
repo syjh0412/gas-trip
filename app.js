@@ -1374,7 +1374,7 @@
   function pickTarget(d, t) { var si = -1; d.steps.forEach(function (x, k) { if (si < 0 && x.type === t) si = k; }); return si; }
   STEP.pick = function (d, st, i) {
     var tm = teamOf(d), nums = []; for (var n = 1; n <= (st.teams || 8); n++) nums.push(n);
-    return '<div class="card"><p class="h4">① 우리 모둠 번호 <small class="tiny">(내 번호가 아니라 모둠 번호예요)</small></p><div class="teamnums">' + nums.map(function (n) { return '<button class="btn' + (String(n) === tm ? ' on' : '') + '" data-act="team" data-n="' + n + '" aria-pressed="' + (String(n) === tm) + '">' + n + '모둠</button>'; }).join('') + '</div>' +
+    return (st.top ? '<div class="card"><p class="h4">🔍 두 실험 한눈에 보기</p>' + st.top.replace(/<b>/g, '<b class="blank" data-act="pblank" role="button" tabindex="0">') + '</div>' : '') + '<div class="card"><p class="h4">① 우리 모둠 번호 <small class="tiny">(내 번호가 아니라 모둠 번호예요)</small></p><div class="teamnums">' + nums.map(function (n) { return '<button class="btn' + (String(n) === tm ? ' on' : '') + '" data-act="team" data-n="' + n + '" aria-pressed="' + (String(n) === tm) + '">' + n + '모둠</button>'; }).join('') + '</div>' +
       '<p class="h4" style="margin-top:18px">' + (st.h2 || '② 먼저 할 실험') + '</p><p class="prompt">' + st.prompt + '</p>' + (tm ? '' : '<p class="hint">먼저 위에서 모둠 번호를 골라요.</p>') + '<div class="pickgo">' + st.opts.map(function (o) {
       var si = pickTarget(d, o[1]), done = si >= 0 && DONE[o[1]] && DONE[o[1]](d, d.steps[si], si);
       return '<button class="btn pickbtn' + (done ? ' ok' : '') + '" data-act="gostep" data-t="' + o[1] + '"' + (tm ? '' : ' disabled') + '>' + (done ? '✓ ' : '') + esc(o[0]) + '<small>' + esc(o[2] || '') + '</small></button>';
@@ -1729,6 +1729,7 @@
     else if (act === 'lookrand') { S.look = {}; for (var lk in LOOK) { var arr = LOOK[lk]; S.look[lk] = arr[Math.floor(Math.random() * arr.length)][0]; } if (S.look.move === 'off') S.look.move = 'right'; save(); var y2 = window.scrollY; viewHome(); window.scrollTo(0, y2); }
     else if (act === 'lookreset') { S.look = {}; save(); var y3 = window.scrollY; viewHome(); window.scrollTo(0, y3); }
     else if (act === 'wear') { if (b.dataset.lock) PREV = PREV === b.dataset.id ? null : b.dataset.id; else { PREV = null; S.wear[b.dataset.id] = !S.wear[b.dataset.id]; save(); } var y = window.scrollY; viewHome(); window.scrollTo(0, y); }
+    else if (act === 'pblank') { b.classList.add('on'); b.removeAttribute('data-act'); sySend(); }
     else if (act === 'blank') { b.classList.add('on'); b.removeAttribute('data-act'); sySend(); if (!document.querySelector('.blank:not(.on)')) { S.seen[pfx(d, i) + cur.sl.j] = 1; save(); mile('c.' + pfx(d, i) + cur.sl.j, 2); } check(); }
     else if (act === 'lab') { S.lab.press[b.dataset.k] = b.dataset.v; drawLab(d, st, i); check(); }
     else if (act === 'labreplay') drawLab(d, st, i);
@@ -2186,7 +2187,7 @@
   var SY = { on: sessionStorage.getItem('gastrip.sync') ? true : false, cls: sessionStorage.getItem('gastrip.sync') || '', st: null, t: null, sent: '', busy: 0 };
   function syKey(c) { return String(c) + '#sync'; }
   function syHere() { return cur && cur.dest && /^#d\//.test(location.hash) ? '#d/' + cur.dest.id + '/' + cur.slide : ''; }
-  function syBlanks() { return [].map.call(document.querySelectorAll('.bigcard .blank'), function (x) { return x.classList.contains('on') ? 1 : 0; }); }
+  function syBlanks() { return [].map.call(document.querySelectorAll('.bigcard .blank, .vtab .blank'), function (x) { return x.classList.contains('on') ? 1 : 0; }); }
   function sySend(force) { // 선생님: 지금 장과 열린 빈칸을 보낸다
     if (!SY.on || !isTP()) return; setTimeout(function () { var h = syHere(); if (!h) return; var st = { on: true, h: h, bl: syBlanks(), at: Date.now() }, sig = h + JSON.stringify(st.bl);
       if (!force && sig === SY.sent) return; SY.sent = sig; tpost({ action: 'qzset', pin: sessionStorage.getItem('gastrip.tpin'), cls: syKey(SY.cls), st: st }).catch(function () { SY.sent = ''; }); }, 60); }
@@ -2194,7 +2195,7 @@
   function syApply() { // 학생: 선생님 장으로 옮기고 빈칸을 똑같이 연다
     if (!syLock()) return; var st = SY.st;
     if (location.hash !== st.h) { location.replace(st.h); return; }
-    var bs = document.querySelectorAll('.bigcard .blank'); (st.bl || []).forEach(function (v, k) { var x = bs[k]; if (v && x && !x.classList.contains('on')) { x.classList.add('on'); x.removeAttribute('data-act'); } });
+    var bs = document.querySelectorAll('.bigcard .blank, .vtab .blank'); (st.bl || []).forEach(function (v, k) { var x = bs[k]; if (v && x && !x.classList.contains('on')) { x.classList.add('on'); x.removeAttribute('data-act'); } });
   }
   function syPoll() {
     if (SY.busy || !CFG.API_URL || isT() || !/^#d\//.test(location.hash) || !S.profile || S.profile.cls === '0' || !sessionStorage.getItem('gastrip.in')) return; SY.busy = 1;
