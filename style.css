@@ -621,3 +621,4 @@ mark.ghl { background: #FFE066; color: inherit; padding: 0 .15em; border-radius:
 .rframe input { flex: 1 1 180px; min-width: 160px; }
 .seg.dseg { border: 0; border-radius: 0; overflow: visible; gap: 8px; }
 .rstarts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .rstarts .btn { font-weight: 600; }
+.rstarts .btn { width: auto; flex: 0 0 auto; min-height: 36px; padding: 4px 12px; font-size: 14px; }
