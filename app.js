@@ -1770,6 +1770,7 @@
     });
     return h + '<div class="lcols" style="--n:' + cols.length + '">' + cols.join('') + '</div>';
   }
+  function fresh(rows) { return (rows || []).filter(function (r) { return !(r.key === 'live' && r.t); }); } // 예전에 시트에 남은 접속 신호는 버린다 (지금은 캐시에서만 온다)
   function liveRefresh() { // 4초마다 접속 신호만 빠르게(캐시), 1분마다 전체 자료
     if (!$('#livegrid')) { clearInterval(LIVE_T); return; }
     if (LIVE_R.busy) return; LIVE_R.busy = 1;
@@ -1777,7 +1778,7 @@
     var req = full ? rowsReq(c) : tpost({ action: 'livec', cls: c, pin: sessionStorage.getItem('gastrip.tpin') });
     req.then(function (res) {
       if (res.error) throw new Error(res.error); if (c !== TS.cls) return;
-      if (full) { TS.rows = res.rows || []; LIVE_R.full = Date.now(); }
+      if (full) { TS.rows = fresh(res.rows); LIVE_R.full = Date.now(); }
       else TS.rows = (TS.rows || []).filter(function (r) { return r.key !== 'live'; }).concat(res.rows || []);
       if (!$('#livegrid')) return; $('#livegrid').innerHTML = liveHTML(); $('#livemsg').textContent = '마지막 갱신 ' + new Date().toLocaleTimeString('ko-KR') + ' · 4초마다 자동으로 바뀌어요';
     }).catch(function () { var m = $('#livemsg'); if (m) m.textContent = '갱신하지 못했어요. 곧 다시 시도해요.'; })
@@ -1801,7 +1802,7 @@
   TEACH.ttab = function (b) { TS.tab = b.dataset.t; viewTeacher(); };
   TEACH.tload = function () {
     TS.cls = $('#tcls').value.trim(); if (!TS.cls) return; TS.msg = '불러오는 중…'; viewTeacher();
-    rowsReq(TS.cls).then(function (res) { if (res.error) throw new Error(res.error); TS.rows = res.rows || []; TS.msg = TS.rows.length + '건을 불러왔어요.'; viewTeacher(); }).catch(function (e) { TS.msg = '불러오지 못했어요. (' + e.message + ')'; viewTeacher(); });
+    rowsReq(TS.cls).then(function (res) { if (res.error) throw new Error(res.error); TS.rows = fresh(res.rows); TS.msg = TS.cls + '반 학생 ' + students(TS.rows).filter(function (x) { return x.num > 0; }).length + '명의 기록을 불러왔어요.'; viewTeacher(); }).catch(function (e) { TS.msg = '불러오지 못했어요. (' + e.message + ')'; viewTeacher(); });
   };
   TEACH.tcopy = function (b) { var t = b.previousElementSibling.textContent; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = '복사했어요'; }); };
   var EXPS = [{ k: 'boyle', title: '압력과 부피 (주사기)', cols: ['부피(mL)', '압력'], unit: '기압' }, { k: 'vac', title: '감압 용기', cols: ['펌프질 횟수', '기압'], unit: '기압' }, { k: 'charles', title: '온도와 부피', cols: ['온도(℃)', '부피'], unit: 'mL' }];
