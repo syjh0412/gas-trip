@@ -232,10 +232,15 @@
     if (!CFG.LIVE_MONITOR || !CFG.API_URL || !S.profile || isT() || !sessionStorage.getItem('gastrip.in')) return;
     var lb = liveLabel(), now = Date.now(), vis = document.visibilityState !== 'hidden';
     if (lb !== LIVE.last) { LIVE.last = lb; LIVE.since = now; }
-    var key = lb + '|' + vis, due = key !== LIVE.key ? now - LIVE.sent > 3000 : now - LIVE.sent > 60000;
+    var lq = liveLq(), key = lb + '|' + vis + '|' + (lq ? lq.q + ':' + lq.c : ''), due = key !== LIVE.key ? now - LIVE.sent > 3000 : now - LIVE.sent > 60000;
     if (!due) return;
     LIVE.key = key; LIVE.sent = now;
-    sync('live', { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles });
+    sync('live', { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles, lq: lq });
+  }
+  function liveLq() { // 설명 카드의 '듣고 골라요' 질문: 지금 이 카드에 있으면 내 답을 함께 알린다
+    var d = cur && cur.dest, sl = cur && cur.sl; if (!d || !sl || sl.k !== 'card') return null;
+    var st = d.steps[sl.si], c = st && st.cards && st.cards[sl.j]; if (!c || !c.lq) return null;
+    var k = pfx(d, sl.si) + 'lq' + sl.j, a = S.ans[k]; return { q: k, c: a ? a.c : null, f: a ? a.first : null };
   }
   setInterval(liveTick, 2000); document.addEventListener('visibilitychange', liveTick);
 
@@ -561,7 +566,7 @@
     else if (sl.k === 'card') {
       var c = st.cards[sl.j], seen = S.seen[pfx(d, sl.si) + sl.j];
       if (covered(d, st, sl.j)) body += '<p class="s-kicker">' + kick + '</p><article class="bigcard lookup"><div class="luic">👀</div><h2 class="s-title">고개를 들어 선생님을 봐요</h2><p class="s-body">' + (c.lq ? '선생님 설명을 잘 듣고, 아래 질문에 답해요.' : '지금은 선생님이 설명하는 시간이에요. 태블릿은 잠시 내려놓고, 선생님과 큰 화면에 집중해요.') + '</p>' + (c.lq ? '<div class="lqbox"><p class="lqh">🎧 듣고 골라요</p>' + mcq(pfx(d, sl.si) + 'lq' + sl.j, c.lq, 'retry', 0) + '</div>' : '') + '<p class="tiny">선생님이 넘기라고 하면 ‘다음 ▶’을 눌러요. 수업에서 이 부분을 지나간 뒤에는 다시 와서 내용을 볼 수 있어요.</p></article>';
-      else body += '<p class="s-kicker">' + kick + '</p><article class="bigcard"><h2 class="s-title">' + c.h + '</h2><p class="s-body">' + (seen ? c.b : c.b.replace(/<b>/g, '<b class="blank" data-act="blank" role="button" tabindex="0">')) + '</p>' + (c.lq && isT() ? '<div class="tlq"><p class="tlqh">🎧 설명 뒤 학생 화면 질문</p><p class="tlqq">' + c.lq.q + '</p><ol>' + c.lq.opts.map(function (o, x) { return '<li' + (x === c.lq.a ? ' class="ok"' : '') + '>' + o + (x === c.lq.a ? ' ✓' : '') + '</li>'; }).join('') + '</ol></div>' : '') + '</article>';
+      else body += '<p class="s-kicker">' + kick + '</p><article class="bigcard"><h2 class="s-title">' + c.h + '</h2><p class="s-body">' + (seen ? c.b : c.b.replace(/<b>/g, '<b class="blank" data-act="blank" role="button" tabindex="0">')) + '</p>' + (c.lq && isT() ? '<div class="tlq"><p class="tlqh">🎧 설명 뒤 학생 화면 질문</p>' + (isTP() && CFG.API_URL ? '<p class="tlqlive" id="tlqlive" data-k="' + pfx(d, sl.si) + 'lq' + sl.j + '" data-a="' + c.lq.a + '" data-n="' + c.lq.opts.length + '">학생 응답 불러오는 중…</p>' : '') + '<p class="tlqq">' + c.lq.q + '</p><ol>' + c.lq.opts.map(function (o, x) { return '<li' + (x === c.lq.a ? ' class="ok"' : '') + '>' + o + (x === c.lq.a ? ' ✓' : '') + '</li>'; }).join('') + '</ol></div>' : '') + '</article>';
     }
     else if (sl.k === 'ex') body += exSimHTML(d, st, sl.si);
     else if (sl.k === 'expa') body += expaHTML(d, st, sl.si);
@@ -583,10 +588,27 @@
       var hb = $('.hero'); if (hb) { var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn sm brkbtn'; bb.textContent = '☕ 쉬는 시간 화면 띄우기'; bb.addEventListener('click', brkShow); hb.appendChild(bb); }
       if (!sessionStorage.getItem('gastrip.brk')) { sessionStorage.setItem('gastrip.brk', '1'); brkShow(); }
     }
+    clearInterval(LQ_T); if ($('#tlqlive')) { lqPoll(); LQ_T = setInterval(lqPoll, 4000); }
     var be = $('#stgbody'), tx = null, ty = null;
     be.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
     be.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest('textarea,input,select,canvas,svg,.tbl')) go(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
     check();
+  }
+  // 교사 화면: 설명 카드의 '듣고 골라요' 질문에 학생들이 답했는지 4초마다 본다 (접속 신호 캐시만 읽음, 이름 대신 번호)
+  var LQ_T = null, LQ_BUSY = 0;
+  function lqPoll() {
+    var el = $('#tlqlive'); if (!el) { clearInterval(LQ_T); return; } if (LQ_BUSY) return; LQ_BUSY = 1;
+    var cls = (typeof SY !== 'undefined' && SY && SY.on && SY.cls) ? SY.cls : ((typeof TS !== 'undefined' && TS && TS.cls) || '1'), k = el.dataset.k, A = +el.dataset.a, N = +el.dataset.n;
+    tpost({ action: 'livec', cls: cls, pin: sessionStorage.getItem('gastrip.tpin') }).then(function (res) {
+      LQ_BUSY = 0; var e2 = $('#tlqlive'); if (!e2 || e2.dataset.k !== k) return;
+      if (!res || res.error) { e2.textContent = '학생 응답을 불러오지 못했어요' + (res && res.error ? ' (' + res.error + ')' : ''); return; }
+      var rows = (res.rows || []).filter(function (r) { return r.val && r.val.v !== 0; }), here = [], ans = 0, ok = 0, cnt = [], wait = [], away = 0;
+      for (var i = 0; i < N; i++) cnt.push(0);
+      rows.forEach(function (r) { var q = r.val.lq; if (!q || q.q !== k) { away++; return; } here.push(r); if (q.c == null) { wait.push(r.num); return; } ans++; cnt[q.c]++; if (q.c === A) ok++; });
+      wait.sort(function (a, b) { return a - b; });
+      e2.innerHTML = '<b>' + cls + '반 응답 ' + ans + ' / ' + here.length + '명</b>' + (ans ? ' · 정답 ' + ok + '명 · ' + cnt.map(function (n, j) { return '①②③④⑤'[j] + ' ' + n; }).join('  ') : '') +
+        (wait.length ? '<br>아직: ' + wait.join(', ') + '번' : (here.length ? '<br>이 카드의 학생은 모두 답했어요 ✓' : '')) + (away ? '<br><span class="tiny">다른 화면에 있는 학생 ' + away + '명</span>' : '');
+    }).catch(function () { LQ_BUSY = 0; var e2 = $('#tlqlive'); if (e2) e2.textContent = '학생 응답을 불러오지 못했어요 (인터넷 연결 확인)'; });
   }
   // 3차시 공개 수업 쉬는 시간에 TV에 띄워 두는 화면
   var BRK = null;

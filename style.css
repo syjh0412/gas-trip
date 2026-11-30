@@ -725,3 +725,4 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 .tlq .tlqq{margin:0 0 4px;font-weight:700}
 .tlq ol{margin:0;padding-left:1.4em}
 .tlq li.ok{font-weight:800;color:#0a7a3e}
+.tlq .tlqlive{margin:0 0 6px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #C9CEE8;color:#1B1F3B}
