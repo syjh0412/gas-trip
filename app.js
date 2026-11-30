@@ -232,10 +232,18 @@
     if (!CFG.LIVE_MONITOR || !CFG.API_URL || !S.profile || isT() || !sessionStorage.getItem('gastrip.in')) return;
     var lb = liveLabel(), now = Date.now(), vis = document.visibilityState !== 'hidden';
     if (lb !== LIVE.last) { LIVE.last = lb; LIVE.since = now; }
-    var lq = liveLq(), key = lb + '|' + vis + '|' + (lq ? lq.q + ':' + lq.c : ''), due = key !== LIVE.key ? now - LIVE.sent > 3000 : now - LIVE.sent > 60000;
+    var lq = liveLq(), wr = liveWr(), key = lb + '|' + vis + '|' + (lq ? lq.q + ':' + lq.c : '') + '|' + JSON.stringify(wr), due = key !== LIVE.key ? now - LIVE.sent > 3000 : now - LIVE.sent > 60000;
     if (!due) return;
     LIVE.key = key; LIVE.sent = now;
-    sync('live', { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles, lq: lq });
+    sync('live', { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles, lq: lq, wr: wr });
+  }
+  function liveWr() { // 이 차시에서 쓴 글(일반화·생각 나누기·여행 안내 한 줄·돌아보기)을 선생님 화면에 바로 보이게 함께 보낸다
+    var d = cur && cur.dest; if (!d) return null; var id = d.id, o = {}, n = 0, g = S.gen && S.gen[id], v = S.deb && S.deb[id], r = S.refl && S.refl[id], l = S.lines && S.lines[id];
+    if (g && genText(g)) { o.gen = genText(g).slice(0, 400); n++; }
+    if (v && (v.pick != null || v.why)) { o.deb = { p: v.pick, w: String(v.why || '').slice(0, 400) }; n++; }
+    if (l && l.trim()) { o.line = l.trim().slice(0, 300); n++; }
+    if (r && (r.fa || r.tx)) { o.refl = String(r.fa || r.tx).slice(0, 300); n++; }
+    if (!n) return null; o.d = id; return o;
   }
   function liveLq() { // 설명 카드의 '듣고 골라요' 질문: 지금 이 카드에 있으면 내 답을 함께 알린다
     var d = cur && cur.dest, sl = cur && cur.sl; if (!d || !sl || sl.k !== 'card') return null;
@@ -589,13 +597,33 @@
       if (!sessionStorage.getItem('gastrip.brk')) { sessionStorage.setItem('gastrip.brk', '1'); brkShow(); }
     }
     clearInterval(LQ_T); if ($('#tlqlive')) { lqPoll(); LQ_T = setInterval(lqPoll, 4000); }
+    clearInterval(WR_T); if (isTP() && CFG.API_URL && st && WRK[st.type] && sl.k === 'whole') { var sb = $('.slide'); if (sb) { var wd = document.createElement('div'); wd.className = 'card twr'; wd.id = 'twr'; wd.dataset.k = WRK[st.type]; wd.dataset.d = d.id; wd.innerHTML = '<p class="h4">📝 학생 글 바로 보기</p><p class="tiny">불러오는 중…</p>'; sb.appendChild(wd); wrPoll(); WR_T = setInterval(wrPoll, 5000); } }
     var be = $('#stgbody'), tx = null, ty = null;
     be.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
     be.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest('textarea,input,select,canvas,svg,.tbl')) go(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
     check();
   }
   // 교사 화면: 설명 카드의 '듣고 골라요' 질문에 학생들이 답했는지 4초마다 본다 (접속 신호 캐시만 읽음, 이름 대신 번호)
-  var LQ_T = null, LQ_BUSY = 0;
+  var LQ_T = null, LQ_BUSY = 0, WR_T = null, WR_BUSY = 0, WRK = { gen: 'gen', debate: 'deb', line: 'line', reflect: 'refl' };
+  function wrPoll() { // 교사 화면: 일반화·생각 나누기·처음 질문으로 돌아가기·돌아보기 장에서 학생 글을 5초마다 (번호만)
+    var el = $('#twr'); if (!el) { clearInterval(WR_T); return; } if (WR_BUSY) return; WR_BUSY = 1;
+    var cls = (typeof SY !== 'undefined' && SY && SY.on && SY.cls) ? SY.cls : ((typeof TS !== 'undefined' && TS && TS.cls) || '1'), k = el.dataset.k, id = el.dataset.d;
+    var dd = T.dests.filter(function (x) { return x.id === id; })[0], dst = dd && dd.steps.filter(function (x) { return x.type === 'debate'; })[0];
+    tpost({ action: 'livec', cls: cls, pin: sessionStorage.getItem('gastrip.tpin') }).then(function (res) {
+      WR_BUSY = 0; var e2 = $('#twr'); if (!e2 || e2.dataset.k !== k) return;
+      if (!res || res.error) { e2.innerHTML = '<p class="h4">📝 학생 글 바로 보기</p><p class="tiny">불러오지 못했어요' + (res && res.error ? ' (' + esc(res.error) + ')' : '') + '</p>'; return; }
+      var rows = (res.rows || []).slice().sort(function (a, b) { return a.num - b.num; }), li = '', n = 0, cnt = k === 'deb' && dst && dst.opts ? dst.opts.map(function () { return 0; }) : null;
+      rows.forEach(function (r) {
+        var w = r.val && r.val.wr; if (!w || w.d !== id || !w[k]) return; var tx;
+        if (k === 'deb') { if (cnt && w.deb.p != null) cnt[w.deb.p]++; tx = (w.deb.p != null && dst ? '<em>' + esc(dst.opts[w.deb.p]) + '</em> ' : '') + esc(w.deb.w || ''); }
+        else tx = esc(w[k]);
+        n++; li += '<li><b>' + esc(r.num) + '번</b> ' + tx + '</li>';
+      });
+      e2.innerHTML = '<p class="h4">📝 학생 글 바로 보기 <small>' + cls + '반 · ' + n + '명 · 5초마다 새로</small></p>' +
+        (cnt && n ? '<p class="tiny">' + dst.opts.map(function (o, j) { return esc(o) + ' ' + cnt[j] + '명'; }).join(' · ') + '</p>' : '') +
+        '<ul class="plain twrl">' + (li || '<li class="none">아직 쓴 학생이 없어요.</li>') + '</ul>';
+    }).catch(function () { WR_BUSY = 0; });
+  }
   function lqPoll() {
     var el = $('#tlqlive'); if (!el) { clearInterval(LQ_T); return; } if (LQ_BUSY) return; LQ_BUSY = 1;
     var cls = (typeof SY !== 'undefined' && SY && SY.on && SY.cls) ? SY.cls : ((typeof TS !== 'undefined' && TS && TS.cls) || '1'), k = el.dataset.k, A = +el.dataset.a, N = +el.dataset.n;
