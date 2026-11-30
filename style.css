@@ -718,3 +718,10 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 .brkqr img { width: min(11vw, 19vh); height: auto; display: block; image-rendering: pixelated; }
 .brkqr figcaption { font-family: var(--ft); font-size: clamp(18px, 1.8vw, 24px); line-height: 1.3; } .brkqr small { font-family: var(--fb); font-size: 14px; color: #555B80; }
 @media (max-width: 760px) { .brkt { white-space: normal; font-size: 32px; } .brkcols ul { font-size: 15px; } }
+
+/* 교사 화면: 설명 카드 아래 학생 질문 미리 보기 */
+.tlq{margin-top:14px;padding:10px 14px;border:2px dashed #2F4BD8;border-radius:12px;background:#eef2ff;font-size:.62em;line-height:1.5}
+.tlq .tlqh{margin:0 0 4px;font-weight:800;color:#2F4BD8}
+.tlq .tlqq{margin:0 0 4px;font-weight:700}
+.tlq ol{margin:0;padding-left:1.4em}
+.tlq li.ok{font-weight:800;color:#0a7a3e}
