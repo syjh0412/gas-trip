@@ -1104,7 +1104,7 @@
           '<div class="btns">' + (V.gshow ? '' : '<button class="btn pri" data-act="vgshow">📈 그래프 불러오기 · 모둠 그래프 열기</button>') + '<button class="btn sm" data-act="vmine">모둠 자료 닫기</button></div>';
       } else gb.innerHTML = '';
     }
-    $('#vacq').innerHTML = rows.length >= 6 ? itemsHTML(d, st, i, 'retry') : '<p class="hint">펌프질 ' + (5 * VSTEP) + '번까지(기록 6개) 하면 질문이 나와요. (지금 기록 ' + rows.length + '개)</p>';
+    $('#vacq').innerHTML = rows.length >= 6 ? itemsHTML(d, st, i, 'retry') : '<p class="hint">펌프질 ' + (5 * VSTEP) + '번까지(기록 6개) 하면 질문이 나와요. (지금 기록 ' + rows.length + '개)</p>' + tPrevQ(st.items, '기록 6개 뒤 학생 화면에 나오는 질문');
   }
   function vacPush(p) { var V = vacS(); if (V.sample) { V.rows = []; V.sample = false; } var vx = vacNext(V.rows); if (vx > VMAX) { chip('펌프질 ' + VMAX + '번까지 다 기록했어요. 밸브를 열어 1기압으로 되돌리고 다음 친구에게 넘겨요'); return; } V.rows.push([vx, Math.round(p * 100) / 100]); save(); sync('vac', { group: V.group || '', rows: V.rows }); chip((vx ? '펌프질 ' + vx + '번' : '처음') + ' → ' + p.toFixed(2) + ' 기압'); }
   function vGather(d, st, i) {
@@ -1326,6 +1326,12 @@
       var m2 = $('#gmsg2b'); if (m2) m2.textContent = (mem.length ? D.group + '모둠 ' + mem.length + '명의 자료를 모았어요. 아직 안 보이는 모둠원이 있으면 그 친구가 ‘표 완성’을 누른 뒤 ‘표 다시 불러오기’를 눌러요.' : '아직 올라온 자료가 없어요. 표에 측정값을 넣고 다시 눌러 보세요.') + (mem.length < 2 ? oth : '');
     }).catch(function () { var m3 = $('#gmsg2b'); if (m3) m3.textContent = '자료를 모으지 못했어요. 잠시 뒤에 다시 눌러 보세요.'; });
   }
+  function tPrevQ(items, head) { // 교사 화면: 실험을 하지 않아도 실험 뒤 학생에게 나오는 질문과 정답을 미리 본다
+    if (!isT() || !items || !items.length) return '';
+    return '<div class="tlq tlqx"><p class="tlqh">👩‍🏫 ' + (head || '실험 뒤 학생 화면에 나오는 질문') + ' (선생님 화면에만 보여요)</p>' + items.filter(function (it) { return !it.skip; }).map(function (it, k) {
+      return '<p class="tlqq">' + (k + 1) + '. ' + it.q + '</p><ol>' + it.opts.map(function (o, x) { var tx = o && o.fig ? '(그림 보기)' : o; return '<li' + (x === it.a ? ' class="ok"' : '') + '>' + tx + (x === it.a ? ' ✓' : '') + '</li>'; }).join('') + '</ol>';
+    }).join('') + '</div>';
+  }
   STEP.data = function (d, st, i) { teamFix(d); return '<div id="databox"></div>'; };
   AFTER.data = function (d, st, i) { drawData(d, st, i); var D = S.data[st.kind], ds = $('.dsplit'); if (ds && D && D.locked && D.placed < validRows(D).length && ds.scrollIntoView) setTimeout(function () { ds.scrollIntoView({ block: 'start' }); }, 60); };
   function drawData(d, st, i) {
@@ -1337,6 +1343,7 @@
         '<table class="tbl in"><thead><tr><th>번호</th><th>' + K.cols[0] + ' (' + u[0] + ')</th><th>' + K.cols[1] + ' (' + u[1] + ')</th></tr></thead><tbody>' +
         D.rows.map(function (r, j) { return '<tr><td>' + (j + 1) + '</td><td><input inputmode="decimal" data-r="' + j + '" data-c="0" value="' + esc(r[0]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[0] + '"></td><td><input inputmode="decimal" data-r="' + j + '" data-c="1" value="' + esc(r[1]) + '" aria-label="' + (j + 1) + '번 ' + K.cols[1] + '"></td></tr>'; }).join('') +
         '</tbody></table>' + (kind === 'boyle' ? '<div class="sdbox" id="sdbox" hidden><p>📡 센서가 아직 <b>연결되어 있어요.</b> 다 쟀으면 이 버튼으로 연결을 끊어요. <b>연결을 끊어야 ‘표 완성 → 그래프 그리기’를 누를 수 있어요.</b> 그래야 다음 친구도 연결할 수 있어요.</p><button class="btn sdbig" data-act="sdisc">🔌 내 차례 끝 · 센서 연결 끊기</button></div>' : '') + '<div class="btns"><button class="btn sm" data-act="addrow">줄 추가</button><button class="btn sm" data-act="sample">예시 자료로 연습</button><button class="btn pri" data-act="lock">표 완성 → 그래프 그리기</button></div><p class="tiny" id="dmsg">측정값을 4개 이상 입력해요.' + (kind === 'boyle' ? ' 센서로 재면 압력이 자동으로 들어가요.' : '') + ' 실험을 못 했다면 예시 자료로 연습할 수 있어요.</p></div>';
+      h += tPrevQ([{ q: '점들이 모여서 보여 주는 모양(경향)은?', opts: ['오른쪽 위로 곧게 올라간다', '오른쪽 아래로 곧게 내려간다', '오른쪽 아래로 휘어지며 내려간다', '가로로 평평하다'], a: kind === 'boyle' ? 2 : 0 }].concat(st.items || []), '측정 뒤 학생 화면에 나오는 경향선·그래프 해석 질문');
       $('#databox').innerHTML = h; sPaint(); return;
     }
     var rows = validRows(D), xi = K.x, yi = K.y;
@@ -1379,6 +1386,7 @@
       h += '</div>';
       if (tr) h += '<h3 class="sub3">' + n4 + ' 그래프 해석</h3>' + itemsHTML(d, st, i, 'retry');
     }
+    if (!(showT && tr)) h += tPrevQ([{ q: '점들이 모여서 보여 주는 모양(경향)은?', opts: kind === 'boyle' ? ['오른쪽 위로 곧게 올라간다', '오른쪽 아래로 곧게 내려간다', '오른쪽 아래로 휘어지며 내려간다', '가로로 평평하다'] : ['오른쪽 위로 곧게 올라간다', '오른쪽 아래로 곧게 내려간다', '오른쪽 아래로 휘어지며 내려간다', '가로로 평평하다'], a: kind === 'boyle' ? 2 : 0 }].concat(st.items || []), '측정 뒤 학생 화면에 나오는 경향선·그래프 해석 질문');
     $('#databox').innerHTML = h;
     var svg = $('#gsvg');
     if (svg && !done) svg.addEventListener('click', function (e) {

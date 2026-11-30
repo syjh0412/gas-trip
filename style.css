@@ -727,3 +727,4 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 .tlq li.ok{font-weight:800;color:#0a7a3e}
 .tlq .tlqlive{margin:0 0 6px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #C9CEE8;color:#1B1F3B}
 .twr{margin-top:16px;border:2px dashed #2F4BD8;background:#eef2ff}.twr .twrl{max-height:52vh;overflow:auto;margin:6px 0 0}.twr .twrl li{padding:5px 0;border-bottom:1px solid #d8def5;line-height:1.5}.twr .twrl li b{color:#2F4BD8;margin-right:4px}
+.tlqx{margin:16px 0 0;font-size:.95em}
