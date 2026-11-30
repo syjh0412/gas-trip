@@ -1714,7 +1714,7 @@
   function qzBoard(list, n) { return '<ol class="qzrank">' + list.slice(0, n).map(function (x, k) { return '<li class="r' + (k + 1) + '"><span class="qzrk">' + (k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1)) + '</span><b>' + esc(x.name || (x.num + '번')) + '</b><span class="qzsc">' + x.score + '점</span></li>'; }).join('') + '</ol>'; }
   function qzDraw() {
     var box = $('#qzbox'), solo = $('#qzsolo'); if (!box || !QZ.q) return;
-    var st = QZ.st, on = st && st.ph && st.ph !== 'off', n = QZ.q.ids.length;
+    var st = QZ.st, on = st && st.ph && st.ph !== 'off', n = QZ.q.ids.length; if (on && st.ph !== 'end' && !(st.qi >= 0 && st.qi < n)) on = false; // 문제 수가 바뀌기 전에 시작한 퀴즈 상태는 꺼진 것으로 본다
     if (solo) solo.hidden = !!on;
     ['#next', '.stg-nav .prev'].forEach(function (q) { var nb = $(q); if (nb && !qzHost()) { nb.classList.toggle('lock', !!on); nb.setAttribute('aria-disabled', String(!!on)); } });
     if (!on && QZ.wasOn && !qzHost()) { QZ.wasOn = false; var y0 = window.scrollY; rerender(); window.scrollTo(0, y0); return; } QZ.wasOn = !!on; // 퀴즈가 닫히면 '다시 풀어 보기'를 보이게 다시 그린다
