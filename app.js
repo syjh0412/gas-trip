@@ -47,6 +47,10 @@
     var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
     return fetch(CFG.API_URL + '?' + qs).then(function (r) { return r.json(); });
   }
+  window.GTX = { // 정기시험 연습실(exam.js)이 쓰는 다리
+    me: function () { return S.profile; }, isT: function () { return isT(); }, isG: function () { return isG(); }, isTP: function () { return isTP(); },
+    getX: function () { return S.xm || null; }, setX: function (x) { S.xm = x; save(); }, sync: function (k, v) { sync(k, v); }, mile: function (k, n) { mile(k, n); }
+  };
   function syncProgress() { sync('progress', { stamps: S.stamps, done: S.done, booths: S.booths, exam: S.exam, miles: S.miles, rank: rank().name, badges: Object.keys(S.badges).length }); }
 
   /* ---------- 도장 ---------- */
@@ -300,7 +304,7 @@
       if (api && (code.length < 2 || code.length > 8)) { m.innerHTML = '<b class="warn">여권 암호는 2~8자로 정하세요.</b>'; return; }
       function enter(res) {
         var same = S.profile && S.profile.cls === c && S.profile.num === n, state = res && res.state;
-        if (!same) { var keep = { profile: null, miles: 0, mi: {}, combo: 0, flags: {}, wear: {}, look: {}, badges: {}, pos: {}, seen: {}, done: {}, stamps: {}, ans: {}, data: {}, lines: {}, lab: {}, chain: {}, booths: [], exam: null, gen: {}, deb: {}, refl: {}, bigtxt: '' }; for (var k0 in keep) S[k0] = keep[k0]; }
+        if (!same) { var keep = { profile: null, miles: 0, mi: {}, combo: 0, flags: {}, wear: {}, look: {}, badges: {}, pos: {}, seen: {}, done: {}, stamps: {}, ans: {}, data: {}, lines: {}, lab: {}, chain: {}, booths: [], exam: null, xm: null, gen: {}, deb: {}, refl: {}, bigtxt: '' }; for (var k0 in keep) S[k0] = keep[k0]; }
         if (state && (state.miles || 0) >= (S.miles || 0)) { for (var k in state) S[k] = state[k]; }
         S.profile = { cls: c, num: n, name: (res && res.name) || nm, v: 2 }; ['gastrip.guest', 'gastrip.gpin', 'gastrip.tpin'].forEach(function (x) { sessionStorage.removeItem(x); }); sessionStorage.setItem('gastrip.in', '1'); save(); syncProgress(); route(); toast('<div class="rkup">🧳</div><p>환영합니다, <b>' + esc(S.profile.name) + '</b> ' + rank().name + '님!</p>');
       }
@@ -439,6 +443,7 @@
       P.trip += '<li><a class="dcard' + (fin ? ' fin' : '') + '" href="#d/' + d.id + '" style="--c:' + d.color + '"><span class="dic">' + d.icon + '</span><span class="dtx"><small>' + d.period + ' · ' + d.page + '</small><b>' + d.place + '</b><em' + (d.cq ? ' class="dcq" title="' + esc(d.title) + '">🧭 ' + d.cq : '>' + d.title) + '</em></span><span class="dpg">' + (fin ? '완료' : p + '/' + tot) + '</span></a></li>';
     });
     P.trip += '</ol>';
+    P.trip += '<section class="card xpcard"><h2>📝 정기시험 연습실</h2><p>기체의 성질 단원을 <b>정기시험 형식</b>으로 연습해요. 선택형 21문항을 한 문제씩 <b>조건 찾기 → ○/✕ 판단 → 답 고르기</b>로 풀고, 다 맞히면 <b>실전 모드</b>가 열려요. 논술형 2문항은 언제든 써 볼 수 있어요.</p>' + (S.xm && S.xm.pts ? '<p class="tiny">지금까지 연습 점수 <b>' + S.xm.pts + '점</b></p>' : '') + '<button class="btn pri" data-act="xprac">연습실 들어가기 →</button></section>';
     var got = BADGES.filter(function (b) { return S.badges[b.id]; }).length;
     P.bag += '<section class="card"><h2>여행 가방 <span class="cnt">' + got + ' / ' + BADGES.length + '</span></h2><p class="tiny" style="margin:0 0 10px">여행지를 마치면 스티커를, 특별한 일을 해내면 배지를 얻어요. 눌러서 조건을 볼 수 있어요.</p><div class="bgrid">' +
       BADGES.map(function (b) { var on = S.badges[b.id]; return '<button class="bdg' + (on ? ' on' : '') + '" data-act="bdg" data-n="' + esc(b.n) + '" data-d="' + esc(b.d) + '" aria-label="' + esc(b.n) + (on ? ' 획득' : ' 아직') + '"><span>' + (on ? b.ic : '❔') + '</span><small>' + b.n + '</small></button>'; }).join('') + '</div><p class="tiny" id="bdgmsg" aria-live="polite"></p></section>';
@@ -447,7 +452,7 @@
       '<section class="card"><h2>여행 아이템 <span class="cnt">등급이 오르면 열려요</span></h2><div class="wearlist">' +
       T.items.map(function (it) { var open = ri >= it.at || isT(); return '<button class="wr' + (S.wear[it.id] ? ' on' : '') + '" data-act="wear" data-id="' + it.id + '" data-lock="' + (open ? '' : '1') + '" aria-pressed="' + !!S.wear[it.id] + '">' + (open ? '' : '🔒 ') + it.name + (open ? '' : '<small>Lv.' + (it.at + 1) + '</small>') + '</button>'; }).join('') + '</div><p class="tiny">' + (PREV ? '잠긴 아이템을 미리 보고 있어요. 등급이 오르면 쓸 수 있어요.' : '🔒 잠긴 아이템도 누르면 어떤 모습인지 미리 볼 수 있어요.') + '</p></section>';
     P.rank += '<section class="card lvnow"><div class="lvface">' + mascot(96) + '</div><div><p class="rk">지금 내 등급</p><h2>Lv.' + (ri + 1) + ' ' + r.name + '</h2><p>' + nx + '</p><div class="mbar dark"><i style="width:' + pc.toFixed(0) + '%"></i></div><p class="tiny">' + S.miles + ' 마일 · 도장 ' + n + '개</p></div></section>';
-    P.rank += '<section class="card"><h2>마일은 이렇게 모아요</h2><ul class="earn">' + [['🗝️', '안내 카드의 빈칸을 모두 열기', '+2'], ['🔮', '출발 질문에 예측하기 (맞았는지는 돌아보기에서)', '+2'], ['📝', '문제를 한 번에 맞히기', '+3 (틀리면 +1)'], ['🔥', '3번, 5번 연속으로 맞히기', '+3, +5'], ['🔬', '실험 활동 마치기 (점토, 입자 모형, 그래프, 입자로 설명하기)', '+6 ~ +10'], ['🗣️', '여행 안내 한 줄 쓰기', '+6'], ['📘', '도장 받기', '+10'], ['🎓', '자격시험', '맞힌 문항 × 2']].map(function (x) { return '<li><span>' + x[0] + '</span><div>' + x[1] + '</div><b>' + x[2] + '</b></li>'; }).join('') + '</ul></section>';
+    P.rank += '<section class="card"><h2>마일은 이렇게 모아요</h2><ul class="earn">' + [['🗝️', '안내 카드의 빈칸을 모두 열기', '+2'], ['🔮', '출발 질문에 예측하기 (맞았는지는 돌아보기에서)', '+2'], ['📝', '문제를 한 번에 맞히기', '+3 (틀리면 +1)'], ['🧾', '정기시험 연습실 (처음에 맞히면 2점·다시 풀어 맞히면 1점·논술 제출 3점·실전 첫 제출은 맞힌 수만큼)', '연습 점수만큼'], ['🔥', '3번, 5번 연속으로 맞히기', '+3, +5'], ['🔬', '실험 활동 마치기 (점토, 입자 모형, 그래프, 입자로 설명하기)', '+6 ~ +10'], ['🗣️', '여행 안내 한 줄 쓰기', '+6'], ['📘', '도장 받기', '+10'], ['🎓', '자격시험', '맞힌 문항 × 2']].map(function (x) { return '<li><span>' + x[0] + '</span><div>' + x[1] + '</div><b>' + x[2] + '</b></li>'; }).join('') + '</ul></section>';
     P.rank += '<section class="card"><h2>등급과 선물</h2><ol class="rklist">' + T.ranks.map(function (x, j) { var gift = T.items.filter(function (it) { return it.at === j; }).map(function (it) { return '🎁 ' + it.name; }); if (j === 7 && CFG.COUPONS !== false) gift.push('🎟️ 쿠폰'); return '<li class="' + (j === ri ? 'cur' : j < ri ? 'past' : '') + '"><span class="lv">' + (j < ri ? '✓ ' : '') + 'Lv.' + (j + 1) + '</span><b>' + x.name + (gift.length ? '<em>' + gift.join(' · ') + '</em>' : '') + '</b><span class="rq">' + x.min + ' 마일' + (x.st ? ' · 도장 ' + x.st + '개' : '') + '</span></li>'; }).join('') + '</ol><p class="tiny">Lv.6부터는 마일만으로는 오를 수 없어요. 입자로 설명해서 도장을 모아야 해요.</p></section>';
     if (CFG.COUPONS !== false) P.me += '<section class="card"><h2>대표님 쿠폰</h2><ul class="cpn">' + T.coupons.map(function (c) { var ok = couponOK(c.id); return '<li class="' + (ok ? 'on' : '') + '"><span>' + (ok ? '🎟️' : '🔒') + '</span><div><b>' + c.name + '</b><small>' + c.cond + '</small></div><em>' + (ok ? '대표님께 보여 주세요' : '아직') + '</em></li>'; }).join('') + '</ul></section>';
     if (S.exam) P.pass += '<section class="card"><h2>자격시험 기록</h2><p>최고 점수 <b>' + S.exam.best + ' / ' + S.exam.total + '</b>' + (S.exam.best >= 14 ? ' · 입자 가이드 자격 취득' : '') + '</p></section>';
@@ -1950,6 +1955,7 @@
     else if (act === 'bigsave') { S.bigtxt = $('#bigtx').value.trim(); save(); syncThink(); var y9 = window.scrollY; rerender(); window.scrollTo(0, y9); var bm = $('#bigmsg'); if (bm) bm.textContent = S.bigtxt.length >= 15 ? '저장했어요. 아래 핵심 아이디어와 비교해 보세요.' : '조금 더 자세히 써 보세요. (15자 이상)'; check(); }
     else if (act === 'saveline') { var v = $('#line').value.trim(); S.lines[d.id] = v; save(); sync('lines', S.lines); $('#linemsg').textContent = v.length >= 15 ? '저장했어요.' : '조금 더 자세히 써 보세요. (15자 이상)'; check(); }
     else if (act === 'booth') { var c2 = b.dataset.c, ix = S.booths.indexOf(c2); if (ix >= 0) S.booths.splice(ix, 1); else S.booths.push(c2); save(); $('#stepbody').innerHTML = STEP.booth(); syncProgress(); check(); }
+    else if (act === 'xprac') { if (window.XPRAC) window.XPRAC.open(); else toast('연습실을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); }
     else if (act === 'exstart') examStart(T.exam, false);
     else if (act === 'exwrong') examStart((EX && EX.i >= EX.ids.length ? EX.wrong : S.exam.wrong), true);
     else if (act === 'exnext') { EX.i++; if (EX.i >= EX.ids.length) examFinish(); drawExam(); window.scrollTo(0, 0); }
@@ -1997,9 +2003,9 @@
     var h = '<header class="dtop" style="--c:#1B1F3B"><a class="back" href="#home">← 학생 화면</a><div class="dhead"><span class="dic">' + (GO ? '🎩' : '🧑‍🏫') + '</span><div><h1>' + (GO ? '참관 · 1학년 ' + GCLS + '반 기록' : '대표님 사무실') + '</h1><p>' + (GO ? '학생 이름은 가운데를 가려서 보여 드려요' : '통통 입자 여행 · 기체 안전 여행사') + '</p></div></div></header><main class="dmain teacher' + (TS.tab === 'graph' ? ' wide' : '') + '">';
     if (GO) { TS.cls = GCLS; TS.lcls = GCLS; if (!TS.gInit || ['guide', 'graph', 'class', 'data', 'lines'].indexOf(TS.tab) < 0) { TS.gInit = 1; TS.tab = 'graph'; } }
     if (!okPin) { app.innerHTML = h + '<div class="card"><h3>비밀번호</h3><div class="row3"><label>교사 비밀번호<input id="tpin" type="text" class="secret" inputmode="numeric" autocomplete="off" data-lpignore="true" data-1p-ignore></label></div><button class="btn pri" data-act="tlogin">들어가기</button><p class="tiny" id="tmsg">' + (CFG.API_URL ? '구글 스크립트(Code.gs)에 정해 둔 교사 비밀번호예요.' : 'config.js의 TEACHER_PIN 값이에요. 처음 값은 0000입니다.') + '</p></div></main>'; return; }
-    var tabs = GO ? [['graph', '실험 그래프'], ['class', '반 현황'], ['data', '실험 자료'], ['lines', '학생 글'], ['guide', '수업 안내']] : [['guide', '수업 안내'], ['graph', '실험 그래프'], ['live', '실시간'], ['class', '반 현황'], ['data', '실험 자료'], ['lines', '학생 글'], ['snorkl', '스노클 과제'], ['setup', '설정 방법']];
+    var tabs = GO ? [['graph', '실험 그래프'], ['class', '반 현황'], ['data', '실험 자료'], ['lines', '학생 글'], ['guide', '수업 안내']] : [['guide', '수업 안내'], ['graph', '실험 그래프'], ['live', '실시간'], ['class', '반 현황'], ['data', '실험 자료'], ['lines', '학생 글'], ['xprac', '시험 연습'], ['snorkl', '스노클 과제'], ['setup', '설정 방법']];
     h += '<nav class="ttabs">' + tabs.map(function (t) { return '<button data-act="ttab" data-t="' + t[0] + '" class="' + (TS.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>';
-    if (['live', 'class', 'data'].indexOf(TS.tab) >= 0) {
+    if (['live', 'class', 'data', 'xprac'].indexOf(TS.tab) >= 0) {
       h += '<div class="card"><div class="row3"><label>반<input id="tcls" inputmode="numeric" maxlength="2" value="' + esc(TS.cls) + '"' + (GO ? ' readonly' : '') + '></label></div><button class="btn pri" data-act="tload"' + (CFG.API_URL ? '' : ' disabled') + '>불러오기</button><p class="tiny">' + (CFG.API_URL ? esc(TS.msg) : '반 자료를 모으려면 ‘설정 방법’ 탭의 구글 시트 연결이 필요해요. 연결 전에는 학생 기기에만 저장됩니다.') + '</p></div>';
       if (TS.rows) h += TVIEW[TS.tab]();
     } else h += TVIEW[TS.tab]();
@@ -2198,6 +2204,7 @@
   TEACH.tgexp = function (b) { TG.exp = b.dataset.k; TG.rows = null; TG.prev = {}; viewTeacher(); };
   TEACH.tgnow = function () { tgFetch(); };
   var TVIEW = {
+    xprac: function () { return window.XPRAC ? window.XPRAC.teacherHTML(TS.rows || []) : '<div class="card"><p class="tiny">연습실 파일(exam.js)을 불러오지 못했어요. 새로고침해 주세요.</p></div>'; },
     graph: function () {
       if (!CFG.API_URL) return '<div class="card"><p class="tiny">구글 시트가 연결되어 있어야 학생 자료를 모을 수 있어요.</p></div>';
       if (!TS.cls) TS.cls = isGO() ? GCLS : '1';
