@@ -1,4 +1,5 @@
 /* 4차시 '3D 모션 슬라이드' — 교과서 201쪽 그림 7과 202~203쪽 생활 속 보일 법칙
+   + 6차시 '생활 속 샤를 법칙' 여섯 장면 (온도에 따라 입자의 운동 빠르기가 달라져요)
    - app.js가 이 단계를 열 때만 불러옵니다 (vendor/three.module.min.js 사용).
    - 장면마다 '다음 설명 ▶'을 누르면 설명이 한 줄씩 나오면서 3D 장면이 함께 움직입니다.
    - 입자의 수와 운동 빠르기(온도)는 늘 같게 두었습니다. 생활 속 예는 눈에 잘 보이도록 변화를 크게 그린 곳이 있습니다. */
@@ -558,6 +559,260 @@ SCENES.spray = {
 };
 
 /* ---------- 장면 올리기 ---------- */
+/* ---------- 6차시: 생활 속 샤를 법칙 (온도와 부피) ----------
+   압력은 일정하고 온도만 달라지는 장면들. 온도에 따라 입자의 운동 빠르기가 달라진다.
+   '🔁' 버튼으로 두 온도를 오갈 수 있다. 눈에 잘 보이도록 변화를 실제보다 크게 그렸다. */
+Gas.prototype.setSpeed = function (sp) {
+  if (Math.abs(sp - this.sp) < 0.01) return;
+  var k = sp / this.sp, v = this.v; for (var i = 0; i < v.length; i++) v[i] *= k; this.sp = sp;
+};
+function tSpeed(T) { return clamp(3 * (1 + (T - 20) / 55), 1.3, 6.5); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+var PUFF = null;
+function puffTex() { return PUFF || (PUFF = canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); })); }
+var EXAG = ' <small>눈에 잘 보이도록 변화를 실제보다 크게 그렸어요.</small>';
+function tScene(o) {
+  return {
+    name: o.name, page: '생활 속 샤를 법칙', caps: o.caps, ctl: [[o.flip, 'flip']],
+    build: function (c) {
+      var P = o.make(c), T = o.T0, tgt = o.T0, rate = Math.abs(o.T1 - o.T0) / (o.sec || 3.2);
+      var lab = c.label('', P.at[0], P.at[1], '-50%', 'l'); lab.className += ' mo-info'; lab.style.padding = '6px 12px';
+      var tx = document.createElement('span'); tx.className = 'mo-cnt'; lab.appendChild(tx); var last = '';
+      return {
+        view: P.view,
+        step: function (k) { if (k === 1) tgt = o.T1; },
+        act: function () { tgt = tgt === o.T1 ? o.T0 : o.T1; },
+        upd: function (dt, tt) {
+          var d = tgt - T, m = rate * dt; T = Math.abs(d) <= m ? tgt : T + (d > 0 ? m : -m);
+          var k = (T - o.T0) / (o.T1 - o.T0), sp = tSpeed(T);
+          P.gases.forEach(function (g) { g.setSpeed(sp); });
+          var extra = P.apply(ease(k), dt, tt, T) || '';
+          var same = Math.abs(T - o.T0) < 0.5, mv = same ? '보통' : T > o.T0 ? '활발해짐 ↑' : '둔해짐 ↓';
+          var vol = o.vol === false ? '' : '<br>기체의 부피 <b>' + (same ? '처음 그대로' : o.volTo) + '</b>';
+          var h = (o.tname || '기체의 온도') + ' <b>' + T.toFixed(0) + ' ℃</b><br>입자의 운동 <b>' + mv + '</b>' + vol + extra;
+          if (h !== last) { tx.innerHTML = h; last = h; }
+        }
+      };
+    }
+  };
+}
+
+// 냉장고 속 페트병
+SCENES.bottle = tScene({
+  name: '냉장고 속 페트병', T0: 25, T1: 4, flip: '🔁 꺼내기 ↔ 넣기', volTo: '작아짐 ↓',
+  caps: [
+    '물이 조금 남은 페트병의 뚜껑을 닫아 <b>냉장고</b>에 넣었어요. 병 속 기체는 어떻게 될까요?',
+    '병 속 기체의 <b>온도가 낮아지면</b> 입자의 <b>운동이 둔해져요</b>. 입자가 병 안쪽 벽에 충돌하는 <b>횟수와 세기가 줄어들어요</b>.',
+    '그래서 병 속 기체의 <b>부피가 작아지고</b> 병이 <b>찌그러져요</b>. 병 속 기체의 압력이 바깥 압력과 <b>같아질 때까지</b> 줄어들어요.',
+    '입자의 <b>수와 크기는 그대로</b>예요. 달라진 것은 입자의 운동이에요. ‘🔁’ 버튼으로 병을 꺼냈다 넣었다 해 보세요.' + EXAG
+  ],
+  make: function (c) {
+    c.ground(0xDDE5F2, 40, 24);
+    var fr = new THREE.Group(); c.root.add(fr); var wm = mat(0xFFFFFF, { roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.25 }), inM = mat(0xD6ECFF, { roughness: 0.8, emissive: 0xD6ECFF, emissiveIntensity: 0.25 });
+    fr.add(mesh(new THREE.BoxGeometry(3.6, 4.4, 0.12), inM, 0, 2.2, -1.2));
+    [-1, 1].forEach(function (s) { fr.add(mesh(new THREE.BoxGeometry(0.14, 4.4, 2.4), wm, s * 1.8, 2.2, 0)); });
+    fr.add(mesh(new THREE.BoxGeometry(3.74, 0.14, 2.4), wm, 0, 4.4, 0)); fr.add(mesh(new THREE.BoxGeometry(3.74, 0.3, 2.4), wm, 0, 0.15, 0));
+    var shelf = mesh(new THREE.BoxGeometry(3.46, 0.07, 2.2), glass(0xBFE3FF, 0.45), 0, 0.9, 0); fr.add(shelf);
+    var door = new THREE.Group(); door.position.set(-1.8, 0, 1.2); fr.add(door); door.add(mesh(new THREE.BoxGeometry(3.6, 4.4, 0.14), wm, 1.8, 2.2, 0)); door.rotation.y = -1.75;
+    var glow = new THREE.PointLight(0x9FD4FF, 0, 8); glow.position.set(0, 3.6, 0); fr.add(glow);
+    var bt = new THREE.Group(); bt.position.set(0, 0.94, 0.1); c.root.add(bt);
+    var body = new THREE.Group(); bt.add(body);
+    var pet = new THREE.MeshStandardMaterial({ color: 0xBFE8FF, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    body.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.0, 40, 1, true), pet, 0, 1.0, 0));
+    body.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.02, 40), pet, 0, 0.01, 0));
+    var rib = mat(0x8FBBDD, { roughness: 0.3 }); [0.5, 0.95, 1.4].forEach(function (y) { var t = mesh(new THREE.TorusGeometry(0.62, 0.02, 8, 40), rib, 0, y, 0); t.rotation.x = Math.PI / 2; body.add(t); });
+    var water = mesh(new THREE.CylinderGeometry(0.59, 0.59, 0.34, 40), new THREE.MeshStandardMaterial({ color: 0x4DA3FF, transparent: true, opacity: 0.6, roughness: 0.1 }), 0, 0.18, 0); body.add(water);
+    var neck = new THREE.Group(); bt.add(neck);
+    neck.add(mesh(new THREE.CylinderGeometry(0.2, 0.62, 0.5, 40, 1, true), pet, 0, 2.25, 0)); neck.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 24), mat(0x2F4BD8), 0, 2.6, 0));
+    var gas = c.gas(bt, { n: 30, shape: 'cyl', b: { R: 0.6, y0: 0.36, y1: 2.0 }, pr: 0.07, wall: 'any' }); c.sound(gas);
+    return {
+      view: { look: [0.45, 2.3, 0], w: 2.7, h: 2.4, dir: [0.25, 0.12, 1] }, gases: [gas], at: [bt, [1.0, 1.5, 0]],
+      apply: function (k) { var s = 1 - 0.34 * k; body.scale.set(s, 1, 1 - 0.12 * k); neck.scale.set(1 - 0.1 * k, 1, 1 - 0.05 * k); gas.b.R = 0.6 * s; glow.intensity = 1.2 * k; door.rotation.y = -1.75 + 0.5 * k; }
+    };
+  }
+});
+
+// 찌그러진 탁구공
+SCENES.pong = tScene({
+  name: '찌그러진 탁구공', T0: 20, T1: 80, flip: '🔁 뜨거운 물 ↔ 식히기', volTo: '커짐 ↑', tname: '공 속 기체의 온도',
+  caps: [
+    '찌그러진 탁구공을 <b>뜨거운 물</b>에 넣어 볼까요? 공에 구멍은 없어서 속의 기체는 빠져나가지 못해요.',
+    '공 속 기체의 <b>온도가 높아지면</b> 입자의 <b>운동이 활발해져요</b>. 입자가 공 안쪽 벽에 <b>더 자주, 더 세게</b> 충돌해요.',
+    '그래서 공 속 기체의 <b>부피가 커지면서</b> 찌그러진 곳을 안에서 밀어내 공이 <b>원래 모양으로 펴져요</b>.',
+    '입자 하나하나가 커진 것이 아니에요. 입자의 <b>수와 크기는 그대로</b>이고, 입자의 <b>운동</b>이 달라졌어요.' + EXAG
+  ],
+  make: function (c) {
+    c.ground(0xE6ECF5, 40, 24);
+    var pot = new THREE.Group(); c.root.add(pot);
+    pot.add(mesh(new THREE.CylinderGeometry(2.0, 2.0, 2.0, 56, 1, true), glass(0xCFE0FF, 0.2), 0, 1.0, 0));
+    pot.add(mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.1, 56), mat(0x8E9BC4, { metalness: 0.4, roughness: 0.3 }), 0, 0, 0));
+    var rim = mesh(new THREE.TorusGeometry(2.0, 0.04, 10, 56), mat(0x8E9BC4, { metalness: 0.4, roughness: 0.3 }), 0, 2.0, 0); rim.rotation.x = Math.PI / 2; pot.add(rim);
+    var wM = new THREE.MeshStandardMaterial({ color: 0x8EC5FF, transparent: true, opacity: 0.45, roughness: 0.1, depthWrite: false });
+    pot.add(mesh(new THREE.CylinderGeometry(1.96, 1.96, 1.3, 56), wM, 0, 0.7, 0));
+    var steam = []; for (var i = 0; i < 6; i++) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, opacity: 0, depthWrite: false })); sp.scale.setScalar(0.9); pot.add(sp); steam.push(sp); }
+    var bg = new THREE.Group(); bg.position.set(0, 1.55, 0); c.root.add(bg);
+    var R = 0.85, geo = new THREE.SphereGeometry(R, 48, 32), base = geo.attributes.position.array.slice(), ax = new THREE.Vector3(0.5, 0.45, 0.74).normalize(), c0 = 0.6;
+    var ball = mesh(geo, new THREE.MeshStandardMaterial({ color: 0xFFA94D, transparent: true, opacity: 0.5, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide })); bg.add(ball);
+    var crease = mesh(new THREE.TorusGeometry(R * Math.sqrt(1 - c0 * c0), 0.022, 8, 48), new THREE.MeshBasicMaterial({ color: 0x8A4B12, transparent: true })); crease.position.copy(ax).multiplyScalar(R * c0); crease.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax); bg.add(crease);
+    var gg = new THREE.Group(); bg.add(gg);
+    var gas = c.gas(gg, { n: 28, shape: 'ell', b: { a: 0.5, b: 0.5, c: 0.5 }, pr: 0.065, wall: 'any' }); c.sound(gas);
+    var cool = new THREE.Color(0x8EC5FF), hot = new THREE.Color(0xFF9B6B), lastD = -1;
+    function dent(dp) {
+      if (Math.abs(dp - lastD) < 0.004) return; lastD = dp; var a = geo.attributes.position.array;
+      for (var i = 0; i < a.length; i += 3) { var x = base[i], y = base[i + 1], z = base[i + 2], d = (x * ax.x + y * ax.y + z * ax.z) / R - c0; if (d > 0) { var m = 2 * d * R * dp; x -= ax.x * m; y -= ax.y * m; z -= ax.z * m; } a[i] = x; a[i + 1] = y; a[i + 2] = z; }
+      geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    }
+    return {
+      view: { look: [0.5, 1.5, 0], w: 3.0, h: 1.8, dir: [0.1, 0.34, 1] }, gases: [gas], at: [bg, [1.15, 0.5, 0]],
+      apply: function (k, dt, tt) {
+        var dp = 1 - k; dent(dp);
+        crease.material.opacity = Math.min(1, dp * 3); crease.visible = dp > 0.02;
+        var r = lerp(0.82, 0.5, dp), off = lerp(0, 0.34, dp); gas.b.a = gas.b.b = gas.b.c = r; gg.position.set(-ax.x * off, -ax.y * off, -ax.z * off);
+        wM.color.copy(cool).lerp(hot, k); bg.position.y = 1.55 + Math.sin(tt * 1.4) * 0.03; bg.rotation.z = Math.sin(tt * 0.9) * 0.05;
+        steam.forEach(function (s, n) { var p = (tt * 0.35 + n / 6) % 1; s.position.set(Math.sin(n * 2.4) * 1.3, 1.5 + p * 1.6, Math.cos(n * 1.7) * 1.0 - 0.6); s.material.opacity = k * 0.5 * Math.sin(Math.PI * p); });
+      }
+    };
+  }
+});
+
+// 햇빛 아래 과자 봉지
+SCENES.sunbag = tScene({
+  name: '햇빛 아래 과자 봉지', T0: 20, T1: 45, flip: '🔁 햇빛 ↔ 그늘', volTo: '커짐 ↑', tname: '봉지 속 기체의 온도',
+  caps: [
+    '과자 봉지를 <b>햇빛이 드는 곳</b>에 두었어요. 봉지 속에는 과자와 함께 기체가 들어 있어요.',
+    '햇빛을 받아 봉지 속 기체의 <b>온도가 높아지면</b> 입자의 <b>운동이 활발해져요</b>. 봉지 안쪽 벽에 <b>더 자주, 더 세게</b> 충돌해요.',
+    '그래서 봉지 속 기체의 <b>부피가 커지고</b> 봉지가 <b>빵빵하게 부풀어요</b>. 봉지 속 기체의 압력이 바깥 압력과 <b>같아질 때까지</b> 커져요.',
+    '입자의 <b>수와 크기는 그대로</b>예요. 3차시 ‘높은 산의 과자 봉지’는 <b>바깥 압력</b>이 달라져서, 오늘은 <b>온도</b>가 달라져서 부풀었어요.' + EXAG
+  ],
+  make: function (c) {
+    c.ground(0xE9DFC8, 40, 24); var sh = c.blob(3.4, 2.2, 0, 0);
+    var sun = new THREE.Group(); sun.position.set(-2.3, 3.9, -2.0); c.root.add(sun);
+    var sm = new THREE.MeshBasicMaterial({ color: 0xFFC53D }); sun.add(mesh(new THREE.SphereGeometry(0.55, 24, 16), sm));
+    for (var i = 0; i < 10; i++) { var ry = mesh(new THREE.ConeGeometry(0.08, 0.5, 8), sm, 0, 0.95, 0), h = new THREE.Group(); h.add(ry); h.rotation.z = i * Math.PI / 5; sun.add(h); }
+    var beam = mesh(new THREE.PlaneGeometry(2.6, 6.5), new THREE.MeshBasicMaterial({ map: rayTex(), color: 0xFFE08A, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }), -1.0, 2.4, -1.0); beam.rotation.z = -0.82; c.root.add(beam);
+    var bg = new THREE.Group(); bg.position.set(0.2, 1.75, 0); c.root.add(bg);
+    var bag = mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshStandardMaterial({ color: 0xFFB020, transparent: true, opacity: 0.45, roughness: 0.35, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide })); bg.add(bag);
+    var seal = mat(0xE8590C, { roughness: 0.4 }), s1 = mesh(new THREE.BoxGeometry(1.5, 0.2, 0.05), seal, 0, 1.52, 0), s2 = mesh(new THREE.BoxGeometry(1.5, 0.2, 0.05), seal, 0, -1.52, 0); bg.add(s1, s2);
+    var chip = mat(0xF2C14E, { roughness: 0.8 }); for (var n = 0; n < 7; n++) { var cp = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 16), chip, -0.5 + (n % 4) * 0.33, -1.0 + Math.floor(n / 4) * 0.16 - Math.abs((n % 4) - 1.5) * 0.08, (n % 2 ? 0.07 : -0.07)); cp.rotation.set(1.2 + n * 0.3, n, 0.4 * n); bg.add(cp); }
+    var gas = c.gas(bg, { n: 30, shape: 'ell', b: { a: 1.05, b: 1.4, c: 0.3 }, pr: 0.07, wall: 'any' }); c.sound(gas);
+    return {
+      view: { look: [0.3, 2.05, 0], w: 3.1, h: 2.5, dir: [0.42, 0.14, 1] }, gases: [gas], at: [bg, [1.5, 0.3, 0]],
+      apply: function (k, dt, tt) {
+        var t = lerp(0.36, 0.95, k), w = lerp(1.15, 1.05, k); bag.scale.set(w, 1.48, t); gas.b.a = w - 0.06; gas.b.b = 1.4; gas.b.c = t - 0.05;
+        sun.scale.setScalar(0.75 + 0.45 * k); sun.rotation.z = tt * 0.2; beam.material.opacity = 0.55 * k; sh.scale.set(1, 0.6 + 0.6 * k, 1);
+      }
+    };
+  }
+});
+
+// 열기구
+SCENES.hotair = tScene({
+  name: '열기구', T0: 20, T1: 100, flip: '🔁 버너 켜기 ↔ 끄기', vol: false, sec: 4.5, tname: '풍선 속 기체의 온도',
+  caps: [
+    '열기구의 풍선은 <b>아래쪽이 열려</b> 있어요. 버너로 풍선 속 기체를 가열해 볼까요?',
+    '풍선 속 기체의 <b>온도가 높아지면</b> 입자의 <b>운동이 활발해져</b> 기체의 <b>부피가 커져요</b>.',
+    '부피가 커진 기체의 <b>일부가 열린 아래쪽으로 밀려 나가요</b>. 풍선 속 <b>입자 수가 줄어</b> 풍선 속 기체가 <b>가벼워져요</b>.',
+    '주변의 차가운 공기보다 가벼워진 열기구가 <b>위로 떠올라요</b>. 다른 예와 달리 풍선이 열려 있어서 <b>입자 수가 달라지는</b> 점이 달라요.' + EXAG
+  ],
+  make: function (c) {
+    c.ground(0xBFE3B4, 60, 30); c.scene.background = new THREE.Color(0xD8EEFF); var sh = c.blob(3.4, 3.4, 0, 0);
+    for (var i = 0; i < 5; i++) { var cl = mesh(new THREE.SphereGeometry(0.6 + (i % 3) * 0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), -6 + i * 3, 5.2 + (i % 2) * 1.2, -5); cl.scale.set(1.8, 0.7, 1); c.root.add(cl); }
+    var hb = new THREE.Group(); c.root.add(hb);
+    var env = mesh(new THREE.SphereGeometry(1.7, 48, 32, 0, Math.PI * 2, 0, 2.55), new THREE.MeshStandardMaterial({ color: 0xFF5C7A, transparent: true, opacity: 0.4, roughness: 0.4, depthWrite: false, side: THREE.DoubleSide }), 0, 3.5, 0); env.scale.y = 1.12; hb.add(env);
+    var stripe = mat(0xFFD43B, { roughness: 0.4 }); [0.9, 1.6, 2.2].forEach(function (th) { var t = mesh(new THREE.TorusGeometry(1.7 * Math.sin(th) + 0.01, 0.03, 8, 56), stripe, 0, 3.5 + 1.7 * 1.12 * Math.cos(th), 0); t.rotation.x = Math.PI / 2; hb.add(t); });
+    var mouthY = 3.5 + 1.7 * 1.12 * Math.cos(2.55), mouthR = 1.7 * Math.sin(2.55);
+    var bk = mat(0xB98A52, { roughness: 0.9 }); hb.add(mesh(new THREE.BoxGeometry(0.8, 0.55, 0.8), bk, 0, 0.45, 0));
+    var rope = mat(0x5B4630); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var a = new THREE.Vector3(q[0] * 0.38, 0.72, q[1] * 0.38), b = new THREE.Vector3(q[0] * mouthR * 0.7, mouthY, q[1] * mouthR * 0.7), l = a.distanceTo(b), r = mesh(new THREE.CylinderGeometry(0.015, 0.015, l, 6), rope); r.position.copy(a).add(b).multiplyScalar(0.5); r.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); hb.add(r); });
+    hb.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 12), mat(0x6B7280, { metalness: 0.6 }), 0, 0.95, 0));
+    var flame = mesh(new THREE.ConeGeometry(0.2, 0.9, 16), new THREE.MeshBasicMaterial({ color: 0xFF9F1C, transparent: true, opacity: 0.9 }), 0, 1.5, 0); hb.add(flame);
+    var N = 34, gas = c.gas(hb, { n: N, shape: 'ell', b: { a: 1.55, b: 1.75, c: 1.55 }, pr: 0.085, wall: 'any' }); gas.g.position.y = 3.6; c.sound(gas);
+    var out = []; for (var j = 0; j < 8; j++) { var o = mesh(SPH, mat(YEL, { emissive: YEL, emissiveIntensity: 0.28, transparent: true })); o.visible = false; o.userData.t = 9; hb.add(o); out.push(o); }
+    var oi = 0, rise = 0, heat = false, lastK = 0;
+    return {
+      view: { look: [0.9, 3.7, 0], w: 3.6, h: 4.0, dir: [0.12, 0.06, 1] }, gases: [gas], at: [hb, [2.0, 3.6, 0]],
+      apply: function (k, dt, tt) {
+        heat = k > lastK + 1e-5 || (k >= 1); lastK = k;
+        var want = Math.round(N * (1 - 0.38 * k));
+        if (want < gas.count) { var o = out[oi++ % out.length]; o.visible = true; o.userData.t = 0; o.userData.a = Math.random() * 6.283; o.material.opacity = 1; }
+        gas.count = want;
+        out.forEach(function (o) { if (o.userData.t > 1.1) { o.visible = false; return; } o.userData.t += dt; var t = o.userData.t, a = o.userData.a; o.position.set(Math.cos(a) * (0.3 + t * 0.9), mouthY - 0.1 - t * 1.3, Math.sin(a) * (0.3 + t * 0.9)); o.scale.setScalar(0.085); o.material.opacity = Math.max(0, 1 - t / 1.1); });
+        flame.visible = heat; flame.scale.set(1 + 0.2 * Math.sin(tt * 30), heat ? 0.8 + 0.5 * k + 0.15 * Math.sin(tt * 23) : 0.01, 1);
+        var tg = k > 0.55 ? (k - 0.55) / 0.45 * 1.9 : 0; rise += (tg - rise) * Math.min(1, dt * 1.6); hb.position.y = rise + (rise > 0.05 ? Math.sin(tt * 1.1) * 0.05 : 0); sh.scale.setScalar(1 - Math.min(0.5, rise / 4));
+        return '<br>풍선 속 입자 수 <b>' + gas.count + '개</b>' + (rise > 0.3 ? '<br><b>⬆ 떠올라요</b>' : '');
+      }
+    };
+  }
+});
+
+// 추운 날의 풍선
+SCENES.cold = tScene({
+  name: '추운 날의 풍선', T0: 25, T1: -5, flip: '🔁 밖으로 ↔ 실내로', volTo: '작아짐 ↓', tname: '풍선 속 기체의 온도',
+  caps: [
+    '따뜻한 <b>실내</b>에서 분 풍선을 추운 <b>밖</b>으로 가지고 나가 볼까요?',
+    '풍선 속 기체의 <b>온도가 낮아지면</b> 입자의 <b>운동이 둔해져요</b>. 풍선 안쪽 벽에 충돌하는 <b>횟수와 세기가 줄어들어요</b>.',
+    '그래서 풍선 속 기체의 <b>부피가 작아져</b> 풍선이 <b>쪼그라들어요</b>. 풍선 속 기체의 압력이 바깥 압력과 <b>같아질 때까지</b> 작아져요.',
+    '풍선이 작아졌다고 <b>입자 하나하나가 작아진 것은 아니에요</b>. 입자의 수와 크기는 그대로예요. 다시 실내로 들어가면 어떻게 될까요?' + EXAG
+  ],
+  make: function (c) {
+    var gr = c.ground(0xF3E3C3, 60, 30); var warm = new THREE.Color(0xFFF1D6), coldC = new THREE.Color(0xCFE2F7), gw = new THREE.Color(0xF3E3C3), gc = new THREE.Color(0xF7FAFF);
+    c.scene.background = warm.clone();
+    var sn = []; for (var i = 0; i < 46; i++) { var f = mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }), -5 + Math.random() * 10, Math.random() * 6, -2.5 + Math.random() * 4); c.root.add(f); sn.push(f); }
+    var bg = new THREE.Group(); bg.position.set(0, 3.0, 0); c.root.add(bg);
+    var bal = mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshStandardMaterial({ color: 0xFF5A5A, transparent: true, opacity: 0.42, roughness: 0.25, depthWrite: false, side: THREE.DoubleSide })); bg.add(bal);
+    var knot = mesh(new THREE.ConeGeometry(0.12, 0.2, 12), mat(0xE03131), 0, 0, 0); bg.add(knot);
+    var str = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), mat(0x555555)); bg.add(str);
+    var gas = c.gas(bg, { n: 32, shape: 'ell', b: { a: 1.3, b: 1.45, c: 1.3 }, pr: 0.08, wall: 'any' }); c.sound(gas);
+    var where = c.label('', null, [-1.3, 5.0, 0]); where.className += ' mo-pop'; where.style.opacity = 1;
+    return {
+      view: { look: [0.8, 2.6, 0], w: 3.2, h: 2.9, dir: [0.1, 0.05, 1] }, gases: [gas], at: [bg, [1.75, 0.2, 0]],
+      apply: function (k, dt, tt) {
+        var r = lerp(1.38, 0.86, k); bal.scale.set(r, r * 1.12, r); gas.b.a = gas.b.c = r - 0.05; gas.b.b = r * 1.12 - 0.05;
+        knot.position.y = -r * 1.12 - 0.06; var L = 3.0 - r * 1.12 - 0.15; str.scale.y = L; str.position.y = -r * 1.12 - 0.15 - L / 2; bg.position.x = Math.sin(tt * 0.8) * 0.08;
+        c.scene.background.copy(warm).lerp(coldC, k); gr.material.color.copy(gw).lerp(gc, k);
+        sn.forEach(function (f, n) { f.position.y -= dt * (0.7 + (n % 5) * 0.12); f.position.x += Math.sin(tt + n) * dt * 0.2; if (f.position.y < 0) f.position.y = 6; f.material.opacity = 0.95 * k; });
+        var t = k < 0.5 ? '🏠 따뜻한 실내' : '❄️ 추운 바깥'; if (where.textContent !== t) where.textContent = t;
+      }
+    };
+  }
+});
+
+// 스르르 움직이는 그릇
+SCENES.bowl = tScene({
+  name: '스르르 움직이는 그릇', T0: 20, T1: 70, flip: '🔁 뜨거운 그릇 ↔ 식은 그릇', volTo: '커짐 ↑', tname: '그릇 밑 기체의 온도',
+  caps: [
+    '뜨거운 국물이 담긴 그릇을 <b>물기가 있는 식탁</b>에 올려놓았어요. 그릇 밑바닥의 굽 안쪽에는 <b>기체가 갇혀</b> 있어요.',
+    '뜨거운 그릇 때문에 그릇 밑 기체의 <b>온도가 높아지고</b> 입자의 <b>운동이 활발해져요</b>. 벽에 <b>더 자주, 더 세게</b> 충돌해요.',
+    '그릇 밑 기체의 <b>부피가 커지면서</b> 그릇을 <b>살짝 들어 올려요</b>. 그래서 그릇이 식탁 위에서 <b>스르르 미끄러지듯 움직여요</b>.',
+    '입자의 <b>수와 크기는 그대로</b>예요. 5차시 처음 영상의 라면 그릇이 움직인 까닭이에요. <small>굽의 크기와 그릇이 들리는 높이를 실제보다 크게 그렸어요.</small>'
+  ],
+  make: function (c) {
+    c.ground(0xD8C7A0, 40, 24);
+    var film = mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshStandardMaterial({ color: 0x8EC5FF, transparent: true, opacity: 0.5, roughness: 0.05, depthWrite: false }), 0.6, 0.012, 0.2); film.rotation.x = -Math.PI / 2; film.scale.set(1.5, 0.8, 1); c.root.add(film);
+    var bw = new THREE.Group(); c.root.add(bw); var sh = c.blob(4.6, 3.4, 0, 0.16);
+    var H = 0.62, R = 1.15, por = mat(0xFFFFFF, { roughness: 0.3, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.3 });
+    bw.add(mesh(new THREE.CylinderGeometry(R, R, H, 56, 1, true), glass(0xFFFFFF, 0.3), 0, H / 2, 0));
+    var rg = mat(0xD9DEEA, { roughness: 0.3 }), t0 = mesh(new THREE.TorusGeometry(R, 0.035, 10, 56), rg, 0, 0.03, 0); t0.rotation.x = Math.PI / 2; bw.add(t0);
+    var pts = [[0, H], [R, H], [R + 0.05, H + 0.02], [1.75, H + 0.75], [2.15, H + 1.45], [2.2, H + 1.5]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+    bw.add(mesh(new THREE.LatheGeometry(pts, 56), por));
+    var soup = mesh(new THREE.CircleGeometry(2.02, 48), mat(0xE8590C, { roughness: 0.3 }), 0, H + 1.25, 0); soup.rotation.x = -Math.PI / 2; bw.add(soup);
+    var nd = mat(0xFFE08A, { roughness: 0.6 }); for (var i = 0; i < 5; i++) { var t = mesh(new THREE.TorusGeometry(0.35 + i * 0.22, 0.05, 8, 40), nd, 0.1 * Math.sin(i * 2), H + 1.27, 0.1 * Math.cos(i * 3)); t.rotation.x = Math.PI / 2; bw.add(t); }
+    var steam = []; for (var s = 0; s < 6; s++) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, opacity: 0, depthWrite: false })); sp.scale.setScalar(1.1); bw.add(sp); steam.push(sp); }
+    var gas = c.gas(bw, { n: 26, shape: 'cyl', b: { R: R - 0.03, y0: 0, y1: H }, pr: 0.06, wall: 'any' }); c.sound(gas);
+    var note = c.label('', bw, [0, -0.5, 0]); note.className += ' mo-pop';
+    var x = -1.2, dirX = 1;
+    return {
+      view: { look: [0.6, 1.25, 0], w: 3.9, h: 2.1, dir: [0.05, 0.3, 1] }, gases: [gas], at: [bw, [2.5, 1.2, 0]],
+      apply: function (k, dt, tt) {
+        var lift = 0.2 * k; bw.position.y = lift; gas.b.y0 = -lift;
+        if (k > 0.75) { x += dirX * dt * 0.45 * k; if (x > 1.6) { x = 1.6; dirX = -1; } if (x < -1.4) { x = -1.4; dirX = 1; } }
+        bw.position.x = x; sh.position.x = x; sh.scale.setScalar(1 - lift);
+        steam.forEach(function (sp, n) { var p = (tt * 0.4 + n / 6) % 1; sp.position.set(Math.sin(n * 2.4) * 1.2, H + 1.4 + p * 1.6, Math.cos(n * 1.7) * 0.9); sp.material.opacity = (0.15 + 0.4 * k) * Math.sin(Math.PI * p); });
+        var m = k > 0.75 ? '그릇이 살짝 들려 스르르~' : ''; if (note.textContent !== m) { note.textContent = m; note.style.opacity = m ? 1 : 0; }
+      }
+    };
+  }
+});
+
 function gauge(max, dec) {
   var d = document.createElement('div'); d.className = 'mo-gauge';
   var t = '', step = max > 6 ? 2 : max <= 1 ? 0.25 : max <= 2 ? 0.5 : 1;
@@ -700,7 +955,7 @@ export function mount(box, id, opt) {
     stop: function () {
       if (dead) return; dead = true; cancelAnimationFrame(raf);
       if (ro) ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit);
-      scene.traverse(function (o) { if (o.geometry && o.geometry !== SPH && o.geometry !== SPHO) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map && m.map !== FLASH && m.map !== BLOB && m.map !== RAY) m.map.dispose(); m.dispose(); }); } });
+      scene.traverse(function (o) { if (o.geometry && o.geometry !== SPH && o.geometry !== SPHO) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map && m.map !== FLASH && m.map !== BLOB && m.map !== RAY && m.map !== PUFF) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { }
     }
   };

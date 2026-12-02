@@ -467,7 +467,7 @@
     S.done[d.id] = S.done[d.id] || {};
     if (S.done[d.id][i]) return;
     S.done[d.id][i] = Date.now(); save();
-    var st = d.steps[i]; mile('s.' + d.id + '.' + i, { exp: 4, presslab: 6, sim: 6, data: 10, vac: 10, pumpsim: 6, chain: 8, line: 6, booth: 6, gen: 8, debate: 4, reflect: 3, bigidea: 8 }[st.type] || 0);
+    var st = d.steps[i]; mile('s.' + d.id + '.' + i, { exp: 4, presslab: 6, tlab: 6, sim: 6, data: 10, vac: 10, pumpsim: 6, chain: 8, line: 6, booth: 6, gen: 8, debate: 4, reflect: 3, bigidea: 8 }[st.type] || 0);
     if (st.stamp && d.std && (!st.stampAll || d.steps.every(function (x, k) { return x.stamp !== st.stamp || S.done[d.id][k]; }))) award(d.std, st.stamp); // stampAll: 같은 도장 단계를 모두 마쳐야
     syncProgress();
   }
@@ -478,7 +478,7 @@
     if (sl.k === 'ex' || sl.k === 'labs' || sl.k === 'expa' || sl.k === 'expb') return 2;
     if (!st) return -1; var t = st.type;
     if (t === 'motion') return st.road != null ? st.road : 3;
-    if (t === 'presslab' || t === 'data' || t === 'vac' || t === 'exp' || t === 'booth' || t === 'pick') return 2; if (t === 'sim' || t === 'pumpsim' || t === 'chain') return 3; if (t === 'gen' || t === 'debate') return 4; if (t === 'line' || t === 'quiz' || t === 'exam' || t === 'bigidea') return 5; if (t === 'reflect') return 6; return -1;
+    if (t === 'presslab' || t === 'tlab' || t === 'data' || t === 'vac' || t === 'exp' || t === 'booth' || t === 'pick') return 2; if (t === 'sim' || t === 'pumpsim' || t === 'chain') return 3; if (t === 'gen' || t === 'debate') return 4; if (t === 'line' || t === 'quiz' || t === 'exam' || t === 'bigidea') return 5; if (t === 'reflect') return 6; return -1;
   }
   function slStage(d, s) { return roadIdx(s, s.si != null ? d.steps[s.si] : null); }
   function grpName(d, s) { var st = s.si != null ? d.steps[s.si] : null; if (s.k === 'ex') return '생활 속 예'; if (s.k === 'labs') return '실험 목록'; if (st && st.grp) return st.grp; if (st && st.type === 'exp' && T.exps[st.code]) return T.exps[st.code].title; return st ? st.title : ''; }
@@ -522,7 +522,7 @@
   }
   function isDone(d, i) { return !!(S.done[d.id] && S.done[d.id][i]); }
   function stepOrder(d) { // 'after'가 있는 단계는 그 번호 단계 바로 뒤에 보여 준다 (단계 번호 자체는 그대로)
-    var o = []; d.steps.forEach(function (st, si) { if (st.after == null) { o.push(si); d.steps.forEach(function (s2, j) { if (s2.after === si) o.push(j); }); } }); return o;
+    var o = []; d.steps.forEach(function (st, si) { if (st.after == null) { o.push(si); var af = []; d.steps.forEach(function (s2, j) { if (s2.after === si) af.push(j); }); af.sort(function (x, y) { return (d.steps[x].ord || 0) - (d.steps[y].ord || 0) || x - y; }); af.forEach(function (j) { o.push(j); }); } }); return o; // 같은 단계 뒤에 여럿이면 ord가 작은 것부터
   }
   function ckey(d, st) { return d.id + (st && st.ck ? '.' + st.ck : ''); }
   function buildSlides(d) {
@@ -556,6 +556,7 @@
       if (st.type === 'presslab') delete S.lab.press;
       else if (st.type === 'vac') delete S.lab.vac;
       else if (st.type === 'pumpsim') delete S.lab.pump;
+      else if (st.type === 'tlab') delete S.lab.tlab;
       else if (st.type === 'data') delete S.data[st.kind];
       else if (st.type === 'quiz') st.ids.forEach(function (id) { delete S.ans['p.' + id]; });
       else if (st.type === 'bigidea') S.bigtxt = '';
@@ -837,7 +838,7 @@
     if (!window.WebGLRenderingContext) return no3d('이 기기에서는 3D 장면을 볼 수 없어요.');
     loadMo = loadMo || new Promise(function (ok, no) {
       if (window.GasMotion4) return ok(window.GasMotion4);
-      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'motion4.js?v=2';
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'motion4.js?v=3';
       sc.onload = function () { window.GasMotion4 ? ok(window.GasMotion4) : no(); }; sc.onerror = no;
       document.head.appendChild(sc);
     });
@@ -1210,6 +1211,113 @@
   AFTER.pumpsim = function (d, st) { sim = new Pump($('#simc')); };
   DONE.pumpsim = function (d, st, i) { return !!(S.lab.pump && S.lab.pump.n >= 3 && allRight(pfx(d, i), st.items)); };
   TODO.pumpsim = '펌프질을 3번 해 보고 질문에 답해요';
+
+  // 가상 실험: 물의 온도를 바꾸며 주사기 속 기체의 부피 재기 (5차시 조사하기)
+  function tlabS() { var L = S.lab.tlab = S.lab.tlab || { rows: [], line: 0 }; return L; }
+  function tlabV(t) { return 27.3 + 0.1 * t; } // 0 ℃에서 27.3 mL인 기체: 10 ℃마다 1.0 mL씩 변해요
+  var TLAB_N = 5;
+  function TLab(cv) {
+    var ctx = cv.getContext('2d'), W = 640, H = 400, run = true, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    var tgt = 20, Tw = 20, Tg = 20, frame = 0, eq = true, sl = $('#tlr'), out = $('#tlo'), INK = '#1B1F3B';
+    var BX0 = 50, BX1 = 370, BY0 = 34, BY1 = 372, WY = 56, SX0 = 215, SX1 = 285, SY0 = 346, PX = 7; // 주사기 눈금: 1 mL = 7px
+    function vy(v) { return SY0 - v * PX; }
+    function mix(a, b, k) { return 'rgb(' + a.map(function (x, n) { return Math.round(x + (b[n] - x) * k); }).join(',') + ')'; }
+    if (sl) sl.addEventListener('input', function () { tgt = +sl.value; if (out) out.textContent = tgt + ' ℃'; });
+    this.temp = function () { return eq ? Math.round(Tg) : null; };
+    this.vol = function () { return Math.round(tlabV(Tg) * 10) / 10; };
+    function paint() {
+      var b = $('#trec'), stt = $('#simst'), L = tlabS(), t = Math.round(Tg), had = L.rows.some(function (r) { return r[0] === t; });
+      if (b) b.disabled = !eq || had;
+      if (stt) stt.textContent = Math.abs(tgt - Tw) > 0.05 ? '물의 온도를 ' + tgt + ' ℃로 바꾸는 중이에요.' : !eq ? '피스톤이 아직 움직여요. 기체의 온도가 물의 온도와 같아질 때까지 기다려요.' : had ? '이 온도는 이미 기록했어요. 물의 온도를 바꿔 보세요.' : '피스톤이 멈췄어요. 기체의 온도가 물의 온도(' + t + ' ℃)와 같아졌어요. 이제 기록해요.';
+    }
+    this.paint = paint;
+    function tick() {
+      if (!run || !document.body.contains(cv)) return;
+      frame++;
+      if (Math.abs(tgt - Tw) > 0.05) Tw += (tgt - Tw) * 0.06; else Tw = tgt;
+      if (Math.abs(Tw - Tg) > 0.04) Tg += (Tw - Tg) * 0.028; else Tg = Tw;
+      var e2 = Tw === tgt && Tg === Tw; if (e2 !== eq || frame % 12 === 0) { eq = e2; paint(); }
+      var V = tlabV(Tg), py = vy(V), k = Math.max(0, Math.min(1, Tw / 80));
+      ctx.clearRect(0, 0, W, H);
+      // 물과 비커
+      ctx.fillStyle = mix([190, 226, 255], [255, 196, 170], k); ctx.fillRect(BX0, WY, BX1 - BX0, BY1 - WY);
+      if (Tw < 12) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#8FB8E8'; ctx.lineWidth = 2; [[80, 50], [128, 46], [312, 48], [338, 52]].forEach(function (p, n) { var y = p[1] + Math.sin(frame / 30 + n) * 2; ctx.fillRect(p[0], y, 24, 20); ctx.strokeRect(p[0], y, 24, 20); }); }
+      if (Tw > 55) { ctx.strokeStyle = 'rgba(120,130,160,' + Math.min(.6, (Tw - 55) / 40) + ')'; ctx.lineWidth = 3; [90, 150, 320, 345].forEach(function (x, n) { ctx.beginPath(); for (var y = 0; y <= 30; y += 3) { var yy = WY - 6 - y - (frame / 2 + n * 9) % 14; ctx.lineTo(x + Math.sin((y + frame / 6 + n) / 5) * 5, yy); } ctx.stroke(); }); }
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(BX0, BY0); ctx.lineTo(BX0, BY1); ctx.lineTo(BX1, BY1); ctx.lineTo(BX1, BY0); ctx.stroke();
+      // 온도계
+      var tx = 112, ty0 = 20, ty1 = 322; ctx.lineWidth = 3; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.rect(tx - 6, ty0, 12, ty1 - ty0); ctx.fill(); ctx.stroke();
+      var th = 40 + Tw * 2.6; ctx.fillStyle = '#E03131'; ctx.fillRect(tx - 3, ty1 - th, 6, th); ctx.beginPath(); ctx.arc(tx, ty1 + 8, 12, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('온도계', tx, BY1 + 20);
+      // 주사기: 끝(아래)을 막고, 기체가 든 부분이 물에 잠겨 있다
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(SX0, 14, SX1 - SX0, SY0 - 14);
+      ctx.fillStyle = '#FFF3BF'; ctx.fillRect(SX0, py, SX1 - SX0, SY0 - py);
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(SX0, 14); ctx.lineTo(SX0, SY0); ctx.lineTo(SX1, SY0); ctx.lineTo(SX1, 14); ctx.stroke();
+      ctx.fillStyle = INK; ctx.fillRect((SX0 + SX1) / 2 - 8, SY0, 16, 12); ctx.fillStyle = '#D6336C'; ctx.fillRect((SX0 + SX1) / 2 - 12, SY0 + 10, 24, 9);
+      ctx.fillStyle = INK; ctx.fillRect(SX0 + 2, py - 12, SX1 - SX0 - 4, 12); ctx.fillRect((SX0 + SX1) / 2 - 5, py - 12 - 150, 10, 150); ctx.fillRect(SX0 - 6, py - 12 - 158, SX1 - SX0 + 12, 9);
+      ctx.lineWidth = 1.5; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left';
+      for (var m = 0; m <= 40; m++) { var y = vy(m), big = m % 5 === 0; ctx.beginPath(); ctx.moveTo(SX1 - (big ? 16 : 8), y); ctx.lineTo(SX1, y); ctx.stroke(); if (m % 10 === 0) ctx.fillText(m, SX1 + 6, y + 4); }
+      ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('기체', (SX0 + SX1) / 2 - 12, Math.min(SY0 - 12, py + 60)); ctx.fillText('끝을 막은 주사기', (SX0 + SX1) / 2, BY1 + 20);
+      // 눈금 확대
+      var cx = 510, cy = 150, cr = 104, Z = 24; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.clip();
+      ctx.fillStyle = '#fff'; ctx.fillRect(cx - cr, cy - cr, 2 * cr, 2 * cr); ctx.fillStyle = '#FFF3BF'; ctx.fillRect(cx - cr, cy, 2 * cr, cr);
+      ctx.fillStyle = INK; ctx.fillRect(cx - cr, cy - 26, 2 * cr - 62, 26);
+      ctx.textAlign = 'left'; ctx.lineWidth = 2;
+      for (var q = Math.floor(V - 5) * 2; q <= Math.ceil(V + 5) * 2; q++) { var mv = q / 2, yy = cy + (V - mv) * Z, whole = q % 2 === 0; ctx.beginPath(); ctx.moveTo(cx + cr - (whole ? 60 : 44), yy); ctx.lineTo(cx + cr - 26, yy); ctx.strokeStyle = INK; ctx.stroke(); if (whole) { ctx.fillStyle = yy < cy && yy > cy - 26 ? '#fff' : INK; ctx.font = '700 15px sans-serif'; ctx.fillText(mv, cx - 20, yy + 5); } }
+      ctx.strokeStyle = '#E03131'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(cx - cr, cy); ctx.lineTo(cx + cr, cy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.stroke();
+      ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(SX1 + 22, py); ctx.lineTo(cx - cr, cy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = '700 13px sans-serif'; ctx.fillText('눈금 확대 · 피스톤 끝(기체 쪽)을 읽어요', cx, cy + cr + 22);
+      ctx.font = '700 17px sans-serif'; ctx.fillText('물의 온도  ' + Tw.toFixed(0) + ' ℃', cx, 312); ctx.fillText('기체의 부피  ' + V.toFixed(1) + ' mL', cx, 340);
+      ctx.font = '700 13px sans-serif'; ctx.fillStyle = eq ? '#0B7A4B' : '#C2410C'; ctx.fillText(eq ? '● 피스톤이 멈췄어요' : '● 피스톤이 움직이는 중', cx, 366);
+      requestAnimationFrame(tick);
+    }
+    this.stop = function () { run = false; };
+    paint(); requestAnimationFrame(tick);
+  }
+  function tlabFit(rows) { var n = rows.length, sx = 0, sy = 0, sxx = 0, sxy = 0; rows.forEach(function (r) { sx += r[0]; sy += r[1]; sxx += r[0] * r[0]; sxy += r[0] * r[1]; }); var b = (n * sxy - sx * sy) / (n * sxx - sx * sx); return [(sy - b * sx) / n, b]; }
+  function tlabOut() {
+    var L = tlabS(), rows = L.rows, n = rows.length, h = '';
+    h += '<div class="vsplit"><div><div class="scroll"><table class="tbl"><caption>가상 실험 기록 (' + n + '개' + (n < TLAB_N ? ' · ' + TLAB_N + '개 이상 기록해요' : '') + ')</caption><thead><tr><th>온도 (℃)</th><th>부피 (mL)</th><th>앞 기록보다<br>늘어난 부피</th></tr></thead><tbody>' +
+      (n ? rows.map(function (r, k) { var p = rows[k - 1]; return '<tr><td>' + r[0] + '</td><td>' + r[1].toFixed(1) + '</td><td>' + (p ? '+' + (r[1] - p[1]).toFixed(1) + ' mL <small>(' + (r[0] - p[0]) + ' ℃ 높을 때)</small>' : '–') + '</td></tr>'; }).join('') : '<tr><td colspan="3">아직 기록이 없어요.</td></tr>') + '</tbody></table></div>' +
+      '<div class="btns">' + (n >= TLAB_N && !L.line ? '<button class="btn sm pri" data-act="tline">📏 경향선 긋기</button>' : '') + (n ? '<button class="btn sm" data-act="tundo">방금 기록 지우기</button><button class="btn sm" data-act="tclear">처음부터 다시</button>' : '') + '</div></div><div>';
+    var GL = 56, GT = 16, pw = 520, ph = 300, X = function (t) { return GL + t / 80 * pw; }, Y = function (v) { return GT + ph - v / 40 * ph; }, v;
+    h += '<svg viewBox="0 0 600 372" class="graph vacg" role="img" aria-label="가상 실험의 온도와 부피 그래프">';
+    for (v = 0; v <= 80; v += 2) h += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + GT + '" y2="' + (GT + ph) + '" class="gm"/>';
+    for (v = 0; v <= 40; v += 1) h += '<line x1="' + GL + '" x2="' + (GL + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gm"/>';
+    for (v = 0; v <= 80; v += 10) h += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + GT + '" y2="' + (GT + ph) + '" class="gl"/><text x="' + X(v) + '" y="' + (GT + ph + 20) + '" text-anchor="middle" class="gt">' + v + '</text>';
+    for (v = 0; v <= 40; v += 5) h += '<line x1="' + GL + '" x2="' + (GL + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gl"/><text x="' + (GL - 8) + '" y="' + (Y(v) + 5) + '" text-anchor="end" class="gt">' + v + '</text>';
+    h += '<rect x="' + GL + '" y="' + GT + '" width="' + pw + '" height="' + ph + '" fill="none" stroke="#1B1F3B" stroke-width="2"/><text x="' + (GL + pw / 2) + '" y="366" text-anchor="middle" class="gt" font-weight="700">온도 (℃)</text><text x="16" y="' + (GT + ph / 2) + '" text-anchor="middle" class="gt" font-weight="700" transform="rotate(-90 16 ' + (GT + ph / 2) + ')">부피 (mL)</text>';
+    if (L.line && n >= 2) { var f = tlabFit(rows); h += '<line x1="' + X(0) + '" y1="' + Y(f[0]) + '" x2="' + X(80) + '" y2="' + Y(f[0] + f[1] * 80) + '" stroke="#2F4BD8" stroke-width="3"/>'; }
+    rows.forEach(function (r) { h += '<circle cx="' + X(r[0]) + '" cy="' + Y(r[1]) + '" r="7" fill="#FFD43B" stroke="#1B1F3B" stroke-width="2.5"/>'; });
+    h += '</svg>' + (L.line ? '<p class="tiny">파란 선이 경향선이에요. 점들이 한 직선 위에 놓여요. 선이 세로축과 만나는 곳(0 ℃)의 부피도 읽어 보세요.</p>' : '<p class="tiny">기록할 때마다 그래프에 점이 찍혀요. ' + TLAB_N + '개를 기록하면 경향선을 그을 수 있어요.</p>') + '</div></div>';
+    var o = $('#tlout'); if (o) o.innerHTML = h;
+  }
+  STEP.tlab = function (d, st, i) {
+    var L = tlabS();
+    return '<div class="simbox card pumpbox"><div class="pv"><canvas id="simc" width="640" height="400" role="img" aria-label="가상 실험. 끝을 막은 주사기가 비커의 물에 잠겨 있고, 물의 온도를 바꾸면 피스톤이 움직여 기체의 부피가 달라진다."></canvas></div><div class="pc">' +
+      '<label class="sl">물의 온도 <output id="tlo">20 ℃</output><input type="range" id="tlr" min="0" max="80" step="10" value="20" aria-label="물의 온도. 0에서 80 ℃까지 10 ℃씩 바꿔요"></label>' +
+      '<p class="tiny" style="margin:4px 0 0">◀ 얼음물 · 뜨거운 물 ▶ &nbsp; 10 ℃씩 바꿀 수 있어요</p><p id="simst" class="simst" aria-live="polite"></p>' +
+      '<div class="btns"><button class="btn pri" id="trec" data-act="trec" disabled>📝 지금 온도와 부피 기록</button></div>' +
+      '<p class="tiny">바꾸는 것: <b>물의 온도</b> · 재는 것: <b>기체의 부피</b> · 같게 하는 것: <b>바깥 압력, 기체의 양</b></p></div></div>' +
+      '<div class="card" id="tlout"></div>' +
+      '<div class="qcol">' + (L.rows.length >= TLAB_N || isT() ? itemsHTML(d, st, i, 'retry') : '<p class="hint" id="tlhint">서로 다른 온도에서 ' + TLAB_N + '번 기록하면 질문이 나와요.</p>') + '</div>';
+  };
+  AFTER.tlab = function (d, st) { sim = new TLab($('#simc')); tlabOut(); };
+  DONE.tlab = function (d, st, i) { return !!(S.lab.tlab && S.lab.tlab.rows.length >= TLAB_N && allRight(pfx(d, i), st.items)); };
+  TODO.tlab = '서로 다른 온도에서 ' + TLAB_N + '번 기록하고 질문에 답해요';
+  function tlabAct(act, b, d, st, i) {
+    var L = tlabS();
+    if (act === 'trec') {
+      if (!sim || !sim.temp) return; var t = sim.temp(); if (t == null) { chip('피스톤이 멈출 때까지 기다려요'); return; }
+      if (L.rows.some(function (r) { return r[0] === t; })) { chip('이 온도는 이미 기록했어요'); return; }
+      L.rows.push([t, sim.vol()]); L.rows.sort(function (a, c) { return a[0] - c[0]; }); L.last = t; save(); tlabOut(); sim.paint();
+      var hh = $('#tlhint'); if (hh && L.rows.length >= TLAB_N) hh.parentNode.innerHTML = itemsHTML(d, st, i, 'retry');
+    } else if (act === 'tline') { L.line = 1; save(); tlabOut(); }
+    else if (act === 'tundo') { var k = -1; L.rows.forEach(function (r, n) { if (r[0] === L.last) k = n; }); L.rows.splice(k < 0 ? L.rows.length - 1 : k, 1); L.last = null; if (L.rows.length < TLAB_N) L.line = 0; save(); tlabOut(); if (sim && sim.paint) sim.paint(); }
+    else if (act === 'tclear') { if (!confirmBox(b, '한 번 더 누르면 기록이 모두 지워져요')) return; L.rows = []; L.line = 0; L.last = null; save(); tlabOut(); if (sim && sim.paint) sim.paint(); }
+    check();
+  }
 
   // 자료 입력과 그래프
   var KIND = {
@@ -1852,6 +1960,7 @@
     else if (act === 'vundo') { vacS().rows.pop(); save(); drawVac(d, st, i); check(); }
     else if (act === 'vclear') { if (!confirmBox(b, '한 번 더 누르면 기록이 모두 지워져요')) return; var VV = vacS(); VV.rows = []; VV.sample = false; save(); b.removeAttribute('data-sure'); b.textContent = '처음부터 다시'; drawVac(d, st, i); check(); }
     else if (act === 'vsample') { var VS = vacS(); VS.rows = VACS.map(function (r) { return r.slice(); }); VS.sample = true; save(); drawVac(d, st, i); check(); }
+    else if (act === 'trec' || act === 'tline' || act === 'tundo' || act === 'tclear') tlabAct(act, b, d, st, i);
     else if (act === 'ppull' && sim && sim.pull) sim.pull();
     else if (act === 'ppush' && sim && sim.push) sim.push();
     else if (act === 'pauto' && sim && sim.auto) sim.auto();
