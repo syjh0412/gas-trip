@@ -728,3 +728,21 @@ body:has(.foot) .sybtn, body:has(.stg-nav) .sybtn { bottom: 220px; }
 .tlq .tlqlive{margin:0 0 6px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #C9CEE8;color:#1B1F3B}
 .twr{margin-top:16px;border:2px dashed #2F4BD8;background:#eef2ff}.twr .twrl{max-height:52vh;overflow:auto;margin:6px 0 0}.twr .twrl li{padding:5px 0;border-bottom:1px solid #d8def5;line-height:1.5}.twr .twrl li b{color:#2F4BD8;margin-right:4px}
 .tlqx{margin:16px 0 0;font-size:.95em}
+
+/* 앱 접속 QR (선생님 화면 어디서나) */
+.qrfab { position: fixed; right: 12px; top: 84px; z-index: 900; display: flex; align-items: flex-start; gap: 2px; }
+.qrfab .qrimg { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 4px; background: #fff; border: 2px solid #1B1F3B; border-radius: 12px; box-shadow: 0 3px 0 #1B1F3B; cursor: zoom-in; font: inherit; }
+.qrfab .qrimg img { width: 92px; height: 92px; display: block; }
+.qrfab .qrimg span { font-size: 12px; font-weight: 700; color: #1B1F3B; }
+.qrfab .qrmin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #1B1F3B; background: #fff; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
+.qrfab.min .qrimg img, .qrfab.min .qrmin { display: none; }
+.qrfab.min .qrimg { cursor: pointer; padding: 6px 10px; }
+.qrfab.min .qrimg span::before { content: '🔳 '; }
+.qrov { position: fixed; inset: 0; z-index: 995; background: rgba(20,24,51,.86); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+.qrov[hidden] { display: none; }
+.qrov .qrbig { background: #fff; border-radius: 24px; padding: 28px 36px 20px; text-align: center; border: 4px solid #1B1F3B; }
+.qrov .qrbig img { width: min(62vh, 80vw); height: min(62vh, 80vw); display: block; }
+.qrov .qrbig p { margin: 10px 0 0; font-size: 28px; font-weight: 800; color: #1B1F3B; }
+.qrov .qrbig .qru { font-size: 20px; font-weight: 600; margin-top: 2px; }
+.qrfab[hidden] { display: none; }
+.qrov .qrbig p.tiny { font-size: 14px; font-weight: 400; color: #5b6280; margin-top: 8px; }

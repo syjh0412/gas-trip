@@ -2335,7 +2335,25 @@
     camStart(saved);
   }
   function camClose() { var ov = document.getElementById('camov'); if (ov) ov.hidden = true; CAM.on = false; camStop(); document.body.classList.remove('camopen'); if (document.fullscreenElement) document.exitFullscreen(); }
-  function camBtnSync() { camEl(); var b = document.getElementById('cambtn'); if (b) b.hidden = !(isT() && !isG()); if (!isT() && CAM.on) camClose(); }
+  function camBtnSync() { camEl(); var b = document.getElementById('cambtn'); if (b) b.hidden = !(isT() && !isG()); if (!isT() && CAM.on) camClose(); qrSync(); }
+  /* ---------- 앱 접속 QR: 선생님 화면 어느 페이지에서나 오른쪽 위에 띄워 둔다 (누르면 크게, – 로 접기) ---------- */
+  function qrSync() {
+    var f = document.getElementById('qrfab');
+    if (!f) {
+      f = document.createElement('div'); f.id = 'qrfab'; f.className = 'qrfab';
+      f.innerHTML = '<button type="button" class="qrimg" aria-label="앱 접속 QR 크게 보기"><img src="media/qr-app.svg" alt="통통 입자 여행 접속 QR"><span>앱 접속</span></button><button type="button" class="qrmin" aria-label="QR 접기">–</button>';
+      document.body.appendChild(f);
+      var ov = document.createElement('div'); ov.id = 'qrov'; ov.className = 'qrov'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '앱 접속 QR');
+      ov.innerHTML = '<div class="qrbig"><img src="media/qr-app.svg" alt="통통 입자 여행 접속 QR"><p>통통 입자 여행</p><p class="qru">syjh0412.github.io/gas-trip</p><p class="tiny">아무 곳이나 누르면 닫혀요</p></div>';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function () { ov.hidden = true; });
+      f.querySelector('.qrimg').addEventListener('click', function () { if (f.classList.contains('min')) { f.classList.remove('min'); try { sessionStorage.removeItem('gastrip.qrmin'); } catch (e) { } return; } ov.hidden = false; });
+      f.querySelector('.qrmin').addEventListener('click', function () { f.classList.add('min'); try { sessionStorage.setItem('gastrip.qrmin', '1'); } catch (e) { } });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ov.hidden = true; });
+      if (sessionStorage.getItem('gastrip.qrmin')) f.classList.add('min');
+    }
+    f.hidden = !(isT() && !isG());
+  }
   /* ---------- 학생 화면 따라오기: 선생님이 넘기는 장과 여는 빈칸을 학생 태블릿이 그대로 따라온다 ---------- */
   var SY = { on: sessionStorage.getItem('gastrip.sync') ? true : false, cls: sessionStorage.getItem('gastrip.sync') || '', st: null, t: null, sent: '', busy: 0 };
   function syKey(c) { return String(c) + '#sync'; }
