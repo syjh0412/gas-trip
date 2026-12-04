@@ -19,6 +19,8 @@ window.TRIP_CONFIG = {
   SNORKL: { T1: "", T2: "", T3: "", T4: "", T5: "", T6: "" },
   // 샤를 법칙 실험의 부피 단위 표시 (예: "mL", "눈금(칸)")
   CHARLES_UNIT: "mL",
+  // 공개 수업 '쉬는 시간 화면'(3차시 교사 화면). 쓰지 않으려면 false로 둡니다.
+  OPEN_CLASS: true,
   // 선생님 쿠폰 표시 여부. 쓰지 않으려면 false로 바꿉니다.
   COUPONS: true
 };

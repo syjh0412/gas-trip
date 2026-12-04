@@ -598,7 +598,7 @@
       '<div class="stg-nav"><button class="btn prev" data-act="go" data-d="-1"' + (k === 0 ? ' disabled' : '') + '>◀ 이전</button><span class="hintkey" id="hintkey"></span><button class="btn pri next" data-act="go" data-d="1" id="next">' + (k === slides.length - 1 ? '여권으로 🏁' : '다음 ▶') + '</button></div></div>';
     if (sl.k === 'whole' && AFTER[st.type]) AFTER[st.type](d, st, sl.si);
     if (sl.k === 'ex') exSimInit(d, st, sl.si);
-    if (d.id === 'T3' && sl.k === 'hero' && isT() && !isG()) { // 공개 수업 쉬는 시간 화면: 교사 화면에서만, 처음 한 번은 저절로 뜬다
+    if (d.id === 'T3' && sl.k === 'hero' && isT() && !isG() && CFG.OPEN_CLASS) { // 공개 수업 쉬는 시간 화면: config.js의 OPEN_CLASS를 켠 교사 화면에서만
       var hb = $('.hero'); if (hb) { var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn sm brkbtn'; bb.textContent = '☕ 쉬는 시간 화면 띄우기'; bb.addEventListener('click', brkShow); hb.appendChild(bb); }
       if (!sessionStorage.getItem('gastrip.brk')) { sessionStorage.setItem('gastrip.brk', '1'); brkShow(); }
     }

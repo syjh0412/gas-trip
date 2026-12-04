@@ -188,7 +188,7 @@ function doPost(e) {
     }
     if (d.action === 'grows') { // 참관용: 정해진 반만, 이름은 가려서
       if (!GUEST_HASH || sha256_('gastrip-guest:' + String(d.gpin || '')) !== GUEST_HASH) return out_({ error: '참관 비밀번호가 다릅니다' });
-      if (new Date() >= new Date(GUEST_UNTIL)) return out_({ error: '참관 기간이 끝났습니다' });
+      if (GUEST_UNTIL && new Date() >= new Date(GUEST_UNTIL)) return out_({ error: '참관 기간이 끝났습니다' });
       return out_({ cls: GUEST_CLS, rows: rows_(GUEST_CLS, null, true).filter(function (r) { return r.key !== 'live'; }).map(function (r) { r.name = mask_(r.name); return r; }) });
     }
     if (d.action === 'expc') { // 실험 그래프 빠른 갱신: 캐시만 읽는다 (학생 화면에서도 반 자료를 볼 수 있는 자료라 비밀번호 없음)
