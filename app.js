@@ -2274,7 +2274,7 @@
     return (v.rows || []).map(function (r) { var a = +r[0], b = +r[1]; if (kind === 'boyle' && v.unit && v.unit !== '기압' && UF[v.unit]) b = Math.round(b / UF[v.unit] * 100) / 100; return [a, b]; }).filter(function (r) { return isFinite(r[0]) && isFinite(r[1]) && r[1] > 0; });
   }
   function tgAvg(list) { var by = {}; list.forEach(function (r) { (by[r[0]] = by[r[0]] || []).push(r[1]); }); return Object.keys(by).map(function (x) { var a = by[x]; return [+x, Math.round(a.reduce(function (t, y) { return t + y; }, 0) / a.length * 1000) / 1000]; }).sort(function (p, q) { return p[0] - q[0]; }); }
-  // 주사기: 압력×부피가 반 전체 중앙값에서 크게 벗어난 점(단위·자릿수를 잘못 쓴 값 등)은 축을 정할 때 빼고, 그래프 밖 점으로 따로 알려 준다
+  // 주사기: 압력×부피가 반 전체 중앙값에서 크게 벗어난 점(단위·자릿수를 잘못 쓴 값 등)은 축을 정할 때 빼고 그리지 않는다
   function tgMed(list) { var pv = list.map(function (r) { return r[0] * r[1]; }).sort(function (p, q) { return p - q; }); return pv.length >= 4 ? pv[Math.floor(pv.length / 2)] : 0; }
   function tgOk(r, med) { if (!med) return true; var k = r[0] * r[1] / med; return k >= 0.5 && k <= 2; }
   function tgSVG(kind, ser, a, id) {
@@ -2294,13 +2294,12 @@
     if (!mine.length) return head + '<div class="card"><p class="tiny">아직 이 반에서 올라온 ' + (kind === 'vac' ? '감압 용기' : '주사기') + ' 자료가 없어요. 학생이 ' + (kind === 'vac' ? '기압을 기록하면' : '센서로 부피 버튼을 누르면') + ' 몇 초 안에 나타나요.</p></div>';
     // 축은 반 전체 점으로 한 번 정해서 모든 모둠 그래프를 같은 눈금으로 비교한다
     var allc = [].concat.apply([], mine.map(function (r) { return r.rows; })), med = kind === 'boyle' ? tgMed(allc) : 0, okc = allc.filter(function (r) { return tgOk(r, med); }), ax = kind === 'boyle' ? axes(okc.concat([[20, 1]]), 1, 0, 'boyle') : null;
-    var outNote = function (mem) { if (kind !== 'boyle') return ''; var o = []; mem.forEach(function (m) { m.rows.forEach(function (r) { if (!tgOk(r, med)) o.push(m.num + '번 (' + r[0] + ' mL, ' + r[1] + ' 기압)'); }); }); return o.length ? '<p class="tiny warn tgout">⚠ 그래프 밖 점 ' + o.length + '개: ' + esc(o.join(', ')) + ' — 단위나 자릿수를 확인해 보세요.</p>' : ''; };
     var h = head + '<h3 class="tgh">👥 모둠별 그래프 <small>모둠원마다 다른 색' + (kind === 'vac' ? ' · 파란 선은 모둠 평균' : '') + '</small></h3><div class="tggrid">';
     gids.forEach(function (g, gi) {
       var mem = groups[g].sort(function (p, q) { return p.num - q.num; }), ser = mem.map(function (m, j) { return { rows: m.rows, color: GCOL[j % GCOL.length], label: m.num + '번' }; });
       var npt = mem.reduce(function (t, m) { return t + m.rows.length; }, 0), key = c + '|' + g, grew = TG.prev[key] != null && npt > TG.prev[key]; TG.prev[key] = npt;
       var svg = kind === 'vac' ? vacGraph(tgAvg([].concat.apply([], mem.map(function (m) { return m.rows; }))), ser) : tgSVG(kind, ser, ax, 'tg-' + gi);
-      h += '<div class="tgcard' + (grew ? ' tgnew' : '') + '"><h4><span>' + (g ? esc(g) + '모둠' : '모둠 번호 안 씀') + '</span><small>' + mem.length + '명 · 점 ' + npt + '개</small></h4>' + svg + outNote(mem) + '<div class="clegend">' + ser.map(function (q, j) { return '<span><i style="background:' + q.color + '"></i>' + q.label + ' (' + mem[j].rows.length + ')</span>'; }).join('') + (kind === 'vac' ? '<span><i style="background:#2F4BD8"></i>평균</span>' : '') + '</div></div>';
+      h += '<div class="tgcard' + (grew ? ' tgnew' : '') + '"><h4><span>' + (g ? esc(g) + '모둠' : '모둠 번호 안 씀') + '</span><small>' + mem.length + '명 · 점 ' + npt + '개</small></h4>' + svg + '<div class="clegend">' + ser.map(function (q, j) { return '<span><i style="background:' + q.color + '"></i>' + q.label + ' (' + mem[j].rows.length + ')</span>'; }).join('') + (kind === 'vac' ? '<span><i style="background:#2F4BD8"></i>평균</span>' : '') + '</div></div>';
     });
     h += '</div>';
     // 우리 반 · 1학년 전체
