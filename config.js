@@ -13,6 +13,11 @@ window.TRIP_CONFIG = {
   GUEST_HASH: "a30f20f75b2136455cf46af20eb1d12bf5389e072195c5a3b700fefcb0247a53",
   // 실시간 현황판용 접속 신호. 시트가 아니라 캐시에 가볍게 저장하므로 켜 두어도 됩니다.
   LIVE_MONITOR: true,
+  // 실시간 현황판을 더 빠르게: Firebase Realtime Database 설정값. 비워 두면(null) 예전처럼 구글 스크립트 캐시를 씁니다.
+  // Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹 </>)에서 나오는 firebaseConfig 값을 그대로 붙여 넣으세요. 자세한 순서는 FIREBASE.md에 있어요.
+  // 이 값은 공개돼도 괜찮은 '주소표'예요. 누가 읽고 쓸 수 있는지는 Firebase 규칙(firebase-rules.json)이 지킵니다.
+  // 예: FIREBASE: { apiKey: "AIza...", authDomain: "gas-trip-xxxx.firebaseapp.com", databaseURL: "https://gas-trip-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "gas-trip-xxxx", appId: "1:..." },
+  FIREBASE: null,
   // 부스 웹앱 주소. 선택한 구성 링크(…/gas-booth/?s=B2.B3.C1)를 넣으면 그 실험만 열립니다.
   BOOTH_URL: "https://syjh0412.github.io/gas-booth/",
   // 스노클 과제 주소. 여행지별로 넣으면 '여행 안내 한 줄' 단계에 버튼이 생깁니다.
