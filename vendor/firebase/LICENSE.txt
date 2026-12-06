@@ -1,0 +1,5 @@
+Firebase JavaScript SDK 13.4.0 (compat builds: app, auth, database)
+Copyright Google LLC
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Source: https://www.npmjs.com/package/firebase
+학교망에서 외부 사이트가 막혀도 되도록 저장소에 넣었습니다 (three.js와 같은 이유).

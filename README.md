@@ -36,11 +36,13 @@
 - `vendor/three.module.min.js` : 3D 엔진 Three.js r160 (MIT, `vendor/three.LICENSE`). 학교망에서 외부 사이트가 막혀도 되도록 저장소에 넣었습니다.
 - `config.js` : 선생님 설정 (구글 시트 주소, 비밀번호, 부스 주소, 스노클 주소, 샤를 실험 부피 단위)
 - `Code.gs` : 구글 시트 연동용 Apps Script
+- `live-fb.js`, `vendor/firebase/` : 실시간 현황판을 Firebase Realtime Database로 빠르게 주고받는 부분 (선택). `firebase-rules.json`은 Firebase 보안 규칙, 설정 순서는 `FIREBASE.md`
 
 ## 쓰는 법
 1. GitHub Pages로 배포하면 바로 쓸 수 있습니다. 이때 기록은 학생 기기에만 저장됩니다.
 2. 반 전체 그래프와 교사 화면의 반 현황을 쓰려면 `Code.gs`를 구글 시트에 붙여 배포하고, 주소를 `config.js`의 `API_URL`에 넣습니다. 자세한 순서는 웹앱의 대표님 사무실 → 설정 방법에 있습니다.
-3. 대표님 사무실(선생님 화면)은 첫 화면의 ‘대표님(선생님)으로 입장’으로 들어갑니다. 처음 비밀번호는 `0000`입니다.
+3. (선택) 실시간 현황판을 1초 안에 보려면 `FIREBASE.md` 순서대로 Firebase를 만들고 설정값을 `config.js`의 `FIREBASE`에 넣습니다. 기록·답안은 계속 구글 시트에 저장되고, ‘지금 어느 단계에 있는지’만 Firebase로 갑니다.
+4. 대표님 사무실(선생님 화면)은 첫 화면의 ‘대표님(선생님)으로 입장’으로 들어갑니다. 처음 비밀번호는 `0000`입니다.
 
 ## 알아 둘 점
 - 교사 비밀번호는 `config.js`에 그대로 적혀 있어 강한 보안이 아닙니다. 학생 정보는 반, 번호, 이름만 받습니다.

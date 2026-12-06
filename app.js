@@ -35,7 +35,19 @@
       if (retry) setTimeout(function () { syncSend_(body, false); }, 4000);
     });
   }
+  var EXPK = { boyle: 1, charles: 1, vac: 1 }; // 그래프 실험 자료: 시트(기록)와 Firebase(빠른 모아 보기) 두 곳에 저장
+  function expFB(key, val) { if (!EXPK[key] || !S.profile || isT() || !window.LiveFB || !window.LiveFB.ready()) return null; return window.LiveFB.putExp(key, S.profile.cls, S.profile.num, val); }
+  function expUp(key, val) { // 모둠 자료 모으기 버튼: 시트에 기록을 올리고, Firebase가 있으면 그쪽이 끝나는 대로 바로 모은다
+    var sheet = tpost({ cls: S.profile.cls, num: S.profile.num, name: S.profile.name, key: key, val: val }).catch(function () { });
+    var fb = expFB(key, val); return fb ? fb.catch(function () { return sheet; }) : sheet;
+  }
+  function expGet(cls, kind) { // 모둠·학급·학년 그래프 자료 읽기: Firebase에서 바로, 안 되면(또는 비어 있으면) 시트에서
+    var viaSheet = function () { return apiGet({ cls: cls, key: kind }); };
+    if (!window.LiveFB || !window.LiveFB.ready()) return viaSheet();
+    return window.LiveFB.expRows(kind, cls).then(function (r) { return r.rows.length ? r : viaSheet(); }, viaSheet);
+  }
   function sync(key, val) {
+    if (EXPK[key]) { var ef = expFB(key, val); if (ef) ef.catch(function () { }); }
     if (!CFG.API_URL || !S.profile || isT()) return;
     clearTimeout(timers[key]);
     timers[key] = setTimeout(function () {
@@ -236,11 +248,22 @@
     if (!CFG.LIVE_MONITOR || !CFG.API_URL || !S.profile || isT() || !sessionStorage.getItem('gastrip.in')) return;
     var lb = liveLabel(), now = Date.now(), vis = document.visibilityState !== 'hidden';
     if (lb !== LIVE.last) { LIVE.last = lb; LIVE.since = now; }
-    var lq = liveLq(), wr = liveWr(), key = lb + '|' + vis + '|' + (lq ? lq.q + ':' + lq.c : '') + '|' + JSON.stringify(wr), due = key !== LIVE.key ? now - LIVE.sent > 3000 : now - LIVE.sent > 60000;
+    var fb = liveFB(), lq = liveLq(), wr = liveWr(), key = lb + '|' + vis + '|' + (lq ? lq.q + ':' + lq.c : '') + '|' + JSON.stringify(wr), due = key !== LIVE.key ? now - LIVE.sent > (fb ? 800 : 3000) : now - LIVE.sent > 60000;
     if (!due) return;
     LIVE.key = key; LIVE.sent = now;
-    sync('live', { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles, lq: lq, wr: wr });
+    var val = { w: lb, since: LIVE.since, t: now, v: vis ? 1 : 0, m: S.miles, lq: lq, wr: wr };
+    if (!fb) return sync('live', val);
+    // Firebase가 설정돼 있으면 접속 신호는 Firebase로만 보낸다 (구글 스크립트를 거치지 않아 1초 안에 선생님 화면에 닿는다). 실패하면 예전 길로.
+    window.LiveFB.send(S.profile, val).catch(function () { sync('live', val); });
   }
+  function liveFB() { return !!(window.LiveFB && window.LiveFB.ready()); }
+  // 선생님 화면에서 반 학생들의 '지금 위치'를 읽는다: Firebase에 구글 로그인돼 있으면 거기서(바로 반영), 아니면 구글 스크립트 캐시에서
+  function liveReq(c) {
+    var viaGas = function () { return tpost({ action: 'livec', cls: c, pin: sessionStorage.getItem('gastrip.tpin') }); };
+    if (!liveFB() || !window.LiveFB.teacher()) return viaGas();
+    return window.LiveFB.rows(c).then(function (r) { TS.fbErr = ''; return r; }, function (e) { TS.fbErr = /permission/i.test(String(e && e.message)) ? '이 구글 계정은 읽기 권한이 없어요. Firebase 규칙(firebase-rules.json)에 적은 선생님 이메일로 로그인해 주세요.' : 'Firebase에서 읽지 못했어요. (' + ((e && e.message) || e) + ')'; return viaGas(); });
+  }
+  function liveFast() { return liveFB() && window.LiveFB.teacher(); }
   function liveWr() { // 이 차시에서 쓴 글(일반화·생각 나누기·여행 안내 한 줄·돌아보기)을 선생님 화면에 바로 보이게 함께 보낸다
     var d = cur && cur.dest; if (!d) return null; var id = d.id, o = {}, n = 0, g = S.gen && S.gen[id], v = S.deb && S.deb[id], r = S.refl && S.refl[id], l = S.lines && S.lines[id];
     if (g && genText(g)) { o.gen = genText(g).slice(0, 400); n++; }
@@ -254,7 +277,8 @@
     var st = d.steps[sl.si], c = st && st.cards && st.cards[sl.j]; if (!c || !c.lq) return null;
     var k = pfx(d, sl.si) + 'lq' + sl.j, a = S.ans[k]; return { q: k, c: a ? a.c : null, f: a ? a.first : null };
   }
-  setInterval(liveTick, 2000); document.addEventListener('visibilitychange', liveTick);
+  setInterval(liveTick, 1000); document.addEventListener('visibilitychange', liveTick);
+  if (isTP() && liveFB()) window.LiveFB.boot().catch(function () { }); // 선생님 기기: 수업 화면의 '학생 응답'도 Firebase로 바로 보도록 미리 연결
 
   /* ---------- 등록 ---------- */
   var SCENE = '<svg class="skyscene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
@@ -602,8 +626,8 @@
       var hb = $('.hero'); if (hb) { var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn sm brkbtn'; bb.textContent = '☕ 쉬는 시간 화면 띄우기'; bb.addEventListener('click', brkShow); hb.appendChild(bb); }
       if (!sessionStorage.getItem('gastrip.brk')) { sessionStorage.setItem('gastrip.brk', '1'); brkShow(); }
     }
-    clearInterval(LQ_T); if ($('#tlqlive')) { lqPoll(); LQ_T = setInterval(lqPoll, 4000); }
-    clearInterval(WR_T); if (isTP() && CFG.API_URL && st && WRK[st.type] && sl.k === 'whole') { var sb = $('.slide'); if (sb) { var wd = document.createElement('div'); wd.className = 'card twr'; wd.id = 'twr'; wd.dataset.k = WRK[st.type]; wd.dataset.d = d.id; wd.innerHTML = '<p class="h4">📝 학생 글 바로 보기</p><p class="tiny">불러오는 중…</p>'; sb.appendChild(wd); wrPoll(); WR_T = setInterval(wrPoll, 5000); } }
+    clearInterval(LQ_T); if ($('#tlqlive')) { lqPoll(); LQ_T = setInterval(lqPoll, liveFast() ? 1000 : 4000); }
+    clearInterval(WR_T); if (isTP() && CFG.API_URL && st && WRK[st.type] && sl.k === 'whole') { var sb = $('.slide'); if (sb) { var wd = document.createElement('div'); wd.className = 'card twr'; wd.id = 'twr'; wd.dataset.k = WRK[st.type]; wd.dataset.d = d.id; wd.innerHTML = '<p class="h4">📝 학생 글 바로 보기</p><p class="tiny">불러오는 중…</p>'; sb.appendChild(wd); wrPoll(); WR_T = setInterval(wrPoll, liveFast() ? 1500 : 5000); } }
     var be = $('#stgbody'), tx = null, ty = null;
     be.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
     be.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest('textarea,input,select,canvas,svg,.tbl')) go(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
@@ -615,7 +639,7 @@
     var el = $('#twr'); if (!el) { clearInterval(WR_T); return; } if (WR_BUSY) return; WR_BUSY = 1;
     var cls = (typeof SY !== 'undefined' && SY && SY.on && SY.cls) ? SY.cls : ((typeof TS !== 'undefined' && TS && TS.cls) || '1'), k = el.dataset.k, id = el.dataset.d;
     var dd = T.dests.filter(function (x) { return x.id === id; })[0], dst = dd && dd.steps.filter(function (x) { return x.type === 'debate'; })[0];
-    tpost({ action: 'livec', cls: cls, pin: sessionStorage.getItem('gastrip.tpin') }).then(function (res) {
+    liveReq(cls).then(function (res) {
       WR_BUSY = 0; var e2 = $('#twr'); if (!e2 || e2.dataset.k !== k) return;
       if (!res || res.error) { e2.innerHTML = '<p class="h4">📝 학생 글 바로 보기</p><p class="tiny">불러오지 못했어요' + (res && res.error ? ' (' + esc(res.error) + ')' : '') + '</p>'; return; }
       var rows = (res.rows || []).slice().sort(function (a, b) { return a.num - b.num; }), li = '', n = 0, cnt = k === 'deb' && dst && dst.opts ? dst.opts.map(function () { return 0; }) : null;
@@ -625,7 +649,7 @@
         else tx = esc(w[k]);
         n++; li += '<li><b>' + esc(r.num) + '번</b> ' + tx + '</li>';
       });
-      e2.innerHTML = '<p class="h4">📝 학생 글 바로 보기 <small>' + cls + '반 · ' + n + '명 · 5초마다 새로</small></p>' +
+      e2.innerHTML = '<p class="h4">📝 학생 글 바로 보기 <small>' + cls + '반 · ' + n + '명 · ' + (liveFast() ? '바로바로 새로' : '5초마다 새로') + '</small></p>' +
         (cnt && n ? '<p class="tiny">' + dst.opts.map(function (o, j) { return esc(o) + ' ' + cnt[j] + '명'; }).join(' · ') + '</p>' : '') +
         '<ul class="plain twrl">' + (li || '<li class="none">아직 쓴 학생이 없어요.</li>') + '</ul>';
     }).catch(function () { WR_BUSY = 0; });
@@ -633,7 +657,7 @@
   function lqPoll() {
     var el = $('#tlqlive'); if (!el) { clearInterval(LQ_T); return; } if (LQ_BUSY) return; LQ_BUSY = 1;
     var cls = (typeof SY !== 'undefined' && SY && SY.on && SY.cls) ? SY.cls : ((typeof TS !== 'undefined' && TS && TS.cls) || '1'), k = el.dataset.k, A = +el.dataset.a, N = +el.dataset.n;
-    tpost({ action: 'livec', cls: cls, pin: sessionStorage.getItem('gastrip.tpin') }).then(function (res) {
+    liveReq(cls).then(function (res) {
       LQ_BUSY = 0; var e2 = $('#tlqlive'); if (!e2 || e2.dataset.k !== k) return;
       if (!res || res.error) { e2.textContent = '학생 응답을 불러오지 못했어요' + (res && res.error ? ' (' + res.error + ')' : ''); return; }
       var rows = (res.rows || []).filter(function (r) { return r.val && r.val.v !== 0; }), here = [], ans = 0, ok = 0, cnt = [], wait = [], away = 0;
@@ -1117,8 +1141,8 @@
     var V = vacS(), m = $('#vgmsg'), gi = $('#vgroup'); if (gi) V.group = gi.value.trim();
     if (!V.group) { m.innerHTML = '<b class="warn">먼저 ‘모둠’ 칸에 모둠 번호를 쓰세요.</b>'; if (gi) gi.focus(); return; }
     save(); m.textContent = '내 값을 올리고 모둠 자료를 모으는 중…';
-    var up = V.rows.length && !V.sample ? tpost({ cls: S.profile.cls, num: S.profile.num, name: S.profile.name, key: 'vac', val: { group: V.group, rows: V.rows } }).catch(function () { }) : Promise.resolve();
-    up.then(function () { return apiGet({ cls: S.profile.cls, key: 'vac' }); }).then(function (res) {
+    var up = V.rows.length && !V.sample ? expUp('vac', { group: V.group, rows: V.rows }) : Promise.resolve();
+    up.then(function () { return expGet(S.profile.cls, 'vac'); }).then(function (res) {
       if (res.error) throw new Error(res.error);
       var mem = (res.rows || []).filter(function (r) { return r.val && r.val.rows && r.val.rows.length && !r.val.sample && String(r.val.group) === String(V.group); }).map(function (r) { var me = String(r.num) === String(S.profile.num); return { label: r.num + '번' + (me ? '(나)' : ''), rows: r.val.rows, num: r.num, me: me }; }).sort(function (p, q) { return p.num - q.num; });
       V.gather = { members: mem, t: Date.now() }; save(); drawVac(d, st, i);
@@ -1431,8 +1455,8 @@
     var kind = st.kind; if (!S.data[kind].locked) readRows(kind); var D = S.data[kind], m = $('#gmsg2b'), own = validRows(D), g2 = $('#dgroup2'); if (g2 && g2.value.trim()) D.group = g2.value.trim();
     if (!D.group) { m.innerHTML = '<b class="warn">먼저 ‘모둠’ 칸에 모둠 번호를 쓰세요.</b>'; var gi = g2 || $('#dgroup'); if (gi) gi.focus(); return; }
     m.textContent = '내 값을 올리고 모둠 자료를 모으는 중…';
-    var up = own.length && !D.sample && !D.avg ? tpost({ cls: S.profile.cls, num: S.profile.num, name: S.profile.name, key: kind, val: { group: D.group, unit: D.unit, rows: own, sample: false } }).catch(function () { }) : Promise.resolve();
-    up.then(function () { return apiGet({ cls: S.profile.cls, key: kind }); }).then(function (res) {
+    var up = own.length && !D.sample && !D.avg ? expUp(kind, { group: D.group, unit: D.unit, rows: own, sample: false }) : Promise.resolve();
+    up.then(function () { return expGet(S.profile.cls, kind); }).then(function (res) {
       var okr = (res.rows || []).filter(function (r) { return recOK(r.val, D); }), mem = okr.filter(function (r) { return gkey(r.val.group) === gkey(D.group); }).map(function (r) { return { label: r.num + '번' + (String(r.num) === String(S.profile.num) ? '(나)' : ''), rows: normRows(kind, r.val, D), num: r.num }; }).sort(function (a, b) { return a.num - b.num; }), others = {}; okr.forEach(function (r) { var g = String(r.val.group || '(없음)'); if (gkey(g) !== gkey(D.group)) others[g] = (others[g] || 0) + 1; });
       D.gather = { members: mem, t: Date.now() }; save(); drawData(d, st, i);
       var oth = Object.keys(others).length ? ' (다른 모둠 번호로 올라온 자료: ' + Object.keys(others).map(function (g) { return g + '모둠 ' + others[g] + '명'; }).join(', ') + ' — 모둠 번호가 같은지 확인해요.)' : '';
@@ -2080,7 +2104,7 @@
     if (!CFG.API_URL) { say('대표님이 ‘반 자료 모으기’를 켜면 다른 모둠의 점도 함께 볼 수 있어요.'); return; }
     say((scope === 'grade' ? '1학년 전체' : '우리 반') + ' 자료를 불러오는 중…');
     var myCls = clsOver || S.profile.cls;
-    apiGet({ cls: scope === 'grade' ? 'all' : myCls, key: kind }).then(function (res) {
+    expGet(scope === 'grade' ? 'all' : myCls, kind).then(function (res) {
       var D = S.data[kind], K = KIND[kind], rows = clsOver ? [] : validRows(D), grp = {};
       (res.rows || []).forEach(function (r) { var v = r.val; if (!recOK(v, D)) return; if (scope === 'grade' && PRACTICE.indexOf(String(r.cls)) >= 0 && String(r.cls) !== String(S.profile.cls)) return; var c = scope === 'grade' ? String(r.cls) : String(myCls), g = v.group ? (gkey(v.group) || String(v.group)) : r.num + '번', id = c + '|' + g; (grp[id] = grp[id] || { cls: c, group: g, list: [], n: 0 }); grp[id].list = grp[id].list.concat(normRows(kind, v, D)); grp[id].n++; });
       var ids = Object.keys(grp).sort(function (a, b) { var A = grp[a], B = grp[b]; return (A.cls - B.cls) || (parseFloat(A.group) - parseFloat(B.group)) || (A.group < B.group ? -1 : 1); });
@@ -2121,10 +2145,11 @@
     app.innerHTML = h + '</main>';
     if (TS.tab === 'lines' && CFG.API_URL && TS.lcls && !TS.lr[TS.lcls] && TS.lBusy !== TS.lcls && !TS.lErr) loadLines(TS.lcls);
     if (GO && (TS.tab === 'class' || TS.tab === 'data') && !TS.rows && !TS.gBusy) { TS.gBusy = 1; TEACH.tload(); }
-    clearInterval(LIVE_T); if (TS.tab === 'live' && TS.cls && TS.rows && CFG.API_URL) { LIVE_R.full = Date.now(); LIVE_T = setInterval(liveRefresh, 4000); }
+    clearInterval(LIVE_T); if (TS.tab === 'live' && TS.cls && TS.rows && CFG.API_URL) { LIVE_R.full = Date.now(); if (liveFast()) liveRefresh(); LIVE_T = setInterval(liveRefresh, liveFast() ? 1000 : 4000); }
+    var FBT = ['live', 'graph', 'setup']; if (FBT.indexOf(TS.tab) >= 0 && liveFB() && !TS.fbBoot) { TS.fbBoot = 1; window.LiveFB.boot().then(function () { if (FBT.indexOf(TS.tab) >= 0 && /^#teacher/.test(location.hash)) viewTeacher(); }, function () { if (FBT.indexOf(TS.tab) >= 0) viewTeacher(); }); }
     if (TS.tab === 'graph' && CFG.API_URL) {
       var tci = $('#tgcls'); if (tci) tci.addEventListener('change', function () { TS.cls = tci.value.trim(); TG.prev = {}; var b = $('#tgbox'); if (b) b.innerHTML = tgHTML(); });
-      if (!TG.rows || TG.k !== TG.exp) tgFetch(); LIVE_T = setInterval(tgFetch, 3000);
+      if (!TG.rows || TG.k !== TG.exp) tgFetch(); LIVE_T = setInterval(tgFetch, liveFast() ? 1000 : 3000);
     }
   }
   function loadLines(c) { // 고른 반의 글만 불러온다 (모든 반을 한꺼번에 부르면 느리다)
@@ -2214,16 +2239,41 @@
     if (!$('#livegrid')) { clearInterval(LIVE_T); return; }
     if (LIVE_R.busy) return; LIVE_R.busy = 1;
     var full = Date.now() - LIVE_R.full > 60000, c = TS.cls;
-    var req = full ? rowsReq(c) : tpost({ action: 'livec', cls: c, pin: sessionStorage.getItem('gastrip.tpin') });
+    var fast = liveFast(), req = full ? (fast ? Promise.all([rowsReq(c), liveReq(c)]).then(function (a) { if (a[0].error) return a[0]; return { rows: liveMerge(fresh(a[0].rows), a[1].rows || []) }; }) : rowsReq(c)) : liveReq(c);
     req.then(function (res) {
       if (res.error) throw new Error(res.error); if (c !== TS.cls) return;
-      if (full) { TS.rows = fresh(res.rows); LIVE_R.full = Date.now(); }
-      else TS.rows = (TS.rows || []).filter(function (r) { return r.key !== 'live'; }).concat(res.rows || []);
-      if (!$('#livegrid')) return; $('#livegrid').innerHTML = liveHTML(); $('#livemsg').textContent = '마지막 갱신 ' + new Date().toLocaleTimeString('ko-KR') + ' · 4초마다 자동으로 바뀌어요';
+      if (full) { TS.rows = full && fast ? res.rows : fresh(res.rows); LIVE_R.full = Date.now(); }
+      else TS.rows = fast ? liveMerge(TS.rows || [], res.rows || []) : (TS.rows || []).filter(function (r) { return r.key !== 'live'; }).concat(res.rows || []);
+      if (!$('#livegrid')) return; $('#livegrid').innerHTML = liveHTML(); $('#livemsg').textContent = '마지막 갱신 ' + new Date().toLocaleTimeString('ko-KR') + (fast ? ' · ⚡ Firebase로 바로바로 바뀌어요' : ' · 4초마다 자동으로 바뀌어요');
+      var fc = $('#fbcard'), fh = fbCard(); if (fc && fh && fc.outerHTML !== fh) fc.outerHTML = fh;
     }).catch(function () { var m = $('#livemsg'); if (m) m.textContent = '갱신하지 못했어요. 곧 다시 시도해요.'; })
       .then(function () { LIVE_R.busy = 0; });
   }
   var LIVE_R = { busy: 0, full: Date.now() };
+  function fbCard() { // 실시간 탭 맨 위: Firebase(빠른 실시간) 상태와 구글 로그인 버튼
+    if (!window.LiveFB || !window.LiveFB.on) return '';
+    var L = window.LiveFB, h;
+    if (!L.ready()) h = '⚠️ Firebase에 연결하지 못했어요' + (L.error() ? ' (' + esc(L.error()) + ')' : '') + '. 예전처럼 구글 스크립트로 4초마다 보여 드려요.';
+    else if (!TS.fbBoot) h = 'Firebase 연결 준비 중…';
+    else if (L.teacher()) h = '⚡ <b>빠른 실시간 켜짐</b> · ' + esc(L.email()) + ' <button class="btn sm" data-act="fblogout">로그아웃</button>' + (TS.fbErr ? '<br><b class="warn">' + esc(TS.fbErr) + '</b>' : '');
+    else h = '⚡ 학생 위치와 실험 그래프 자료는 Firebase로도 모여요. 선생님 구글 계정으로 한 번 로그인하면 바로바로 보여요. <button class="btn sm pri" data-act="fblogin">구글로 로그인</button>' + (TS.fbErr ? '<br><b class="warn">' + esc(TS.fbErr) + '</b>' : '');
+    return '<div class="card" id="fbcard"><p class="tiny" style="margin:0">' + h + '</p></div>';
+  }
+  TEACH.fblogin = function () { TS.fbErr = ''; window.LiveFB.login().then(function () { TS.fbBoot = 1; viewTeacher(); }).catch(function (e) { TS.fbErr = '로그인하지 못했어요. (' + (e && e.code === 'auth/unauthorized-domain' ? 'Firebase 승인된 도메인에 이 사이트 주소를 넣어 주세요' : (e && e.message) || e) + ')'; viewTeacher(); }); };
+  TEACH.fbcopy = function (b) { // 시트에 있던 실험 자료를 Firebase에 한 번 복사 (Firebase에 이미 있는 학생 칸은 건드리지 않는다)
+    var m = $('#fbcopymsg'), L = window.LiveFB, n = 0; b.disabled = true; m.textContent = '복사하는 중… (시트를 읽느라 조금 걸려요)';
+    ['boyle', 'charles', 'vac'].reduce(function (p, k) {
+      return p.then(function () { return Promise.all([apiGet({ cls: 'all', key: k }), L.expRows(k, 'all')]); }).then(function (a) {
+        if (a[0].error) throw new Error(a[0].error); var have = {}; a[1].rows.forEach(function (r) { have[r.cls + '|' + r.num] = 1; });
+        return Promise.all((a[0].rows || []).filter(function (r) { return r.val && !have[r.cls + '|' + r.num] && /^[0-9]{1,2}$/.test(String(r.cls)) && /^[0-9]{1,3}$/.test(String(r.num)); }).map(function (r) { n++; return L.putExp(k, String(r.cls), String(r.num), r.val); }));
+      });
+    }, Promise.resolve()).then(function () { m.textContent = '끝! 학생 ' + n + '명분 자료를 Firebase에 복사했어요.'; }, function (e) { b.disabled = false; m.textContent = '복사하지 못했어요. (' + e.message + ')'; });
+  };
+  TEACH.fblogout = function () { window.LiveFB.logout().then(function () { viewTeacher(); }); };
+  function liveMerge(rows, fbRows) { // Firebase 신호를 넣되, Firebase로 못 보낸 학생(예전 길로 보낸 신호)은 그대로 둔다
+    var got = {}; fbRows.forEach(function (r) { got[r.num] = 1; });
+    return rows.filter(function (r) { return r.key !== 'live' || !got[r.num]; }).concat(fbRows);
+  }
   function liveHTML() {
     var now = Date.now(), L = students().filter(function (x) { return x.live && x.live.t; }), cnt = { on: 0, idle: 0, off: 0, away: 0 }, place = {};
     var cards = L.map(function (x) {
@@ -2262,10 +2312,14 @@
   function tgFetch() { // 처음과 1분마다는 시트 전체, 그 사이에는 3초마다 캐시에서 방금 들어온 자료만
     if (!CFG.API_URL || TG.busy) return; var k = TG.exp; TG.busy = 1;
     var full = !TG.rows || TG.k !== k || Date.now() - TG.full > 60000;
-    (full ? apiGet({ cls: 'all', key: k }) : tpost({ action: 'expc', key: k })).then(function (res) {
+    if (window.LiveFB && window.LiveFB.ready() && window.LiveFB.teacher()) { // Firebase에 구글 로그인돼 있으면: 1분마다 시트 전체 + 그 사이엔 Firebase(바로 반영)
+      var sheetAll = full ? apiGet({ cls: 'all', key: k }) : Promise.resolve(null);
+      var req = Promise.all([sheetAll, window.LiveFB.expRows(k, 'all').catch(function () { return { rows: [] }; })]).then(function (a) { if (a[0] && a[0].error) return a[0]; return { rows: (a[0] ? a[0].rows || [] : []).concat(a[1].rows), fb: 1 }; });
+    } else req = full ? apiGet({ cls: 'all', key: k }) : tpost({ action: 'expc', key: k });
+    req.then(function (res) {
       if (res.error) throw new Error(res.error); if (k !== TG.exp) return;
-      if (full) { TG.rows = res.rows || []; TG.full = Date.now(); }
-      else { var by = {}; TG.rows.forEach(function (r) { by[r.cls + '|' + r.num] = r; }); (res.rows || []).forEach(function (r) { by[r.cls + '|' + r.num] = r; }); TG.rows = Object.keys(by).map(function (id) { return by[id]; }); }
+      if (full && !res.fb) { TG.rows = res.rows || []; TG.full = Date.now(); }
+      else { if (full) TG.full = Date.now(); var by = {}; (TG.rows || []).forEach(function (r) { by[r.cls + '|' + r.num] = r; }); (res.rows || []).forEach(function (r) { by[r.cls + '|' + r.num] = r; }); TG.rows = Object.keys(by).map(function (id) { return by[id]; }); }
       TG.k = k; TG.at = Date.now(); TG.err = '';
     }).catch(function (e) { TG.err = '갱신하지 못했어요. 곧 다시 시도해요. (' + e.message + ')'; })
       .then(function () { TG.busy = 0; var b = $('#tgbox'); if (b && TS.tab === 'graph') b.innerHTML = tgHTML(); govPaint(); });
@@ -2289,7 +2343,7 @@
     var mine = recs.filter(function (r) { return r.cls === c; }), groups = {};
     mine.forEach(function (r) { (groups[r.g] = groups[r.g] || []).push(r); });
     var gids = Object.keys(groups).sort(function (p, q) { return (p === '') - (q === '') || (parseFloat(p) - parseFloat(q)) || (p < q ? -1 : 1); });
-    var head = '<p class="tgstat"><b>1학년 ' + esc(c) + '반</b> · ' + gids.filter(function (g) { return g; }).length + '개 모둠 · ' + mine.length + '명 측정 · 점 ' + mine.reduce(function (t, r) { return t + r.rows.length; }, 0) + '개<span class="tiny"> · 마지막 갱신 ' + new Date(TG.at).toLocaleTimeString('ko-KR') + ' · 3초마다 자동' + (TG.err ? ' · <b class="warn">방금 갱신 실패</b>' : '') + '</span></p>';
+    var head = '<p class="tgstat"><b>1학년 ' + esc(c) + '반</b> · ' + gids.filter(function (g) { return g; }).length + '개 모둠 · ' + mine.length + '명 측정 · 점 ' + mine.reduce(function (t, r) { return t + r.rows.length; }, 0) + '개<span class="tiny"> · 마지막 갱신 ' + new Date(TG.at).toLocaleTimeString('ko-KR') + (liveFast() ? ' · ⚡ Firebase로 바로바로' : ' · 3초마다 자동') + (TG.err ? ' · <b class="warn">방금 갱신 실패</b>' : '') + '</span></p>';
     if (!c) return '<p class="tiny">위에 반 번호를 쓰세요.</p>';
     if (!mine.length) return head + '<div class="card"><p class="tiny">아직 이 반에서 올라온 ' + (kind === 'vac' ? '감압 용기' : '주사기') + ' 자료가 없어요. 학생이 ' + (kind === 'vac' ? '기압을 기록하면' : '센서로 부피 버튼을 누르면') + ' 몇 초 안에 나타나요.</p></div>';
     // 축은 반 전체 점으로 한 번 정해서 모든 모둠 그래프를 같은 눈금으로 비교한다
@@ -2321,9 +2375,9 @@
     graph: function () {
       if (!CFG.API_URL) return '<div class="card"><p class="tiny">구글 시트가 연결되어 있어야 학생 자료를 모을 수 있어요.</p></div>';
       if (!TS.cls) TS.cls = isGO() ? GCLS : '1';
-      return '<div class="card tgbar"><div class="seg tgseg"><button class="' + (TG.exp === 'boyle' ? 'on' : '') + '" data-act="tgexp" data-k="boyle">💉 주사기 실험</button><button class="' + (TG.exp === 'vac' ? 'on' : '') + '" data-act="tgexp" data-k="vac">🎈 감압 용기 실험</button></div><label class="tgcls">반 <input id="tgcls" inputmode="numeric" maxlength="2" value="' + esc(TS.cls) + '"' + (isGO() ? ' readonly' : '') + '></label><button class="btn sm" data-act="tgnow">지금 갱신</button></div><div id="tgbox">' + tgHTML() + '</div>';
+      return (isGO() ? '' : fbCard()) + '<div class="card tgbar"><div class="seg tgseg"><button class="' + (TG.exp === 'boyle' ? 'on' : '') + '" data-act="tgexp" data-k="boyle">💉 주사기 실험</button><button class="' + (TG.exp === 'vac' ? 'on' : '') + '" data-act="tgexp" data-k="vac">🎈 감압 용기 실험</button></div><label class="tgcls">반 <input id="tgcls" inputmode="numeric" maxlength="2" value="' + esc(TS.cls) + '"' + (isGO() ? ' readonly' : '') + '></label><button class="btn sm" data-act="tgnow">지금 갱신</button></div><div id="tgbox">' + tgHTML() + '</div>';
     },
-    live: function () { return '<div class="card"><p class="tiny" id="livemsg">' + (CFG.LIVE_MONITOR ? '' : '(현재 꺼져 있어요: config.js의 LIVE_MONITOR를 true로 바꿔야 켜져요.) ') + '반을 쓰고 ‘불러오기’를 누르면 4초마다 자동으로 갱신돼요. 학생 화면 그림이 아니라 ‘지금 어느 여행지·단계에 있는지’를 보여 줘요.</p><div id="livegrid">' + liveHTML() + '</div></div>'; },
+    live: function () { return fbCard() + '<div class="card"><p class="tiny" id="livemsg">' + (CFG.LIVE_MONITOR ? '' : '(현재 꺼져 있어요: config.js의 LIVE_MONITOR를 true로 바꿔야 켜져요.) ') + '반을 쓰고 ‘불러오기’를 누르면 4초마다 자동으로 갱신돼요. 학생 화면 그림이 아니라 ‘지금 어느 여행지·단계에 있는지’를 보여 줘요.</p><div id="livegrid">' + liveHTML() + '</div></div>'; },
     guide: function () {
       var h = '<div class="card"><h3>9차시 흐름</h3><table class="tbl"><thead><tr><th>차시</th><th>여행지</th><th>성취기준</th><th>받는 도장</th></tr></thead><tbody>';
       T.dests.forEach(function (d) { var st = d.steps.filter(function (s) { return s.stamp; }).map(function (s) { return T.kinds[s.stamp].name; }).join(', '); h += '<tr><td>' + d.period + '</td><td>' + d.icon + ' ' + d.place + '<br><small>' + d.title + '</small></td><td>' + (d.std ? T.stds[d.std].code : '전체') + '</td><td>' + (st || '–') + '</td></tr>'; });
@@ -2377,8 +2431,9 @@
       }); return h;
     },
     setup: function () {
-      return '<div class="card"><h3>지금 상태</h3><ul class="plain"><li>반 자료 모으기(구글 시트): <b>' + (CFG.API_URL ? '연결됨' : '연결 안 됨') + '</b></li><li>부스 웹앱 주소: ' + esc(CFG.BOOTH_URL || '') + '</li></ul></div>' +
-        '<div class="card"><h3>구글 시트 연결하기</h3><ol class="plain num"><li>새 구글 스프레드시트를 만들고 <b>확장 프로그램 → Apps Script</b>를 엽니다.</li><li>저장소의 <b>Code.gs</b> 내용을 붙여 넣고, 맨 위 TEACHER_PIN을 원하는 숫자로 바꿉니다.</li><li><b>배포 → 새 배포 → 웹 앱</b>을 고르고, 실행 계정은 ‘나’, 액세스 권한은 ‘모든 사용자’로 배포합니다.</li><li>나온 웹 앱 주소를 <b>config.js</b>의 API_URL에 넣고, TEACHER_PIN도 같은 숫자로 맞춥니다.</li></ol><p class="tiny">연결하면 학생의 도장, 실험 자료, 안내 한 줄이 시트에 모이고, ‘반 현황’과 ‘우리 반 그래프’를 쓸 수 있어요. 학생의 반, 번호, 이름이 선생님의 구글 시트에 저장됩니다.</p></div>';
+      return fbCard() + (liveFB() && window.LiveFB.teacher() ? '<div class="card"><h3>예전 실험 자료를 Firebase로 옮기기</h3><p class="tiny">Firebase를 켜기 전에 시트에 쌓인 주사기·감압 용기·온도 실험 자료를 Firebase에도 한 번 복사해요. 그래야 1학년 전체 그래프에 예전 반 자료도 함께 나와요. 시트 자료는 그대로 남아요. 처음 한 번만 누르면 돼요.</p><button class="btn pri" data-act="fbcopy">시트 → Firebase 복사</button> <span class="tiny" id="fbcopymsg" aria-live="polite"></span></div>' : '') + '<div class="card"><h3>지금 상태</h3><ul class="plain"><li>반 자료 모으기(구글 시트): <b>' + (CFG.API_URL ? '연결됨' : '연결 안 됨') + '</b></li><li>빠른 실시간(Firebase): <b>' + (CFG.FIREBASE && CFG.FIREBASE.apiKey ? '설정됨' : '설정 안 됨 (구글 스크립트로 4초마다)') + '</b></li><li>부스 웹앱 주소: ' + esc(CFG.BOOTH_URL || '') + '</li></ul></div>' +
+        '<div class="card"><h3>구글 시트 연결하기</h3><ol class="plain num"><li>새 구글 스프레드시트를 만들고 <b>확장 프로그램 → Apps Script</b>를 엽니다.</li><li>저장소의 <b>Code.gs</b> 내용을 붙여 넣고, 맨 위 TEACHER_PIN을 원하는 숫자로 바꿉니다.</li><li><b>배포 → 새 배포 → 웹 앱</b>을 고르고, 실행 계정은 ‘나’, 액세스 권한은 ‘모든 사용자’로 배포합니다.</li><li>나온 웹 앱 주소를 <b>config.js</b>의 API_URL에 넣고, TEACHER_PIN도 같은 숫자로 맞춥니다.</li></ol><p class="tiny">연결하면 학생의 도장, 실험 자료, 안내 한 줄이 시트에 모이고, ‘반 현황’과 ‘우리 반 그래프’를 쓸 수 있어요. 학생의 반, 번호, 이름이 선생님의 구글 시트에 저장됩니다.</p></div>' +
+        '<div class="card"><h3>⚡ 실시간 현황판 빠르게 (Firebase, 선택)</h3><p class="tiny">구글 시트는 기록 보관실, Firebase는 교실 앞 자석 출석판이에요. ‘지금 어느 단계에 있는지’만 Firebase로 보내고, 기록은 지금처럼 시트에 남아요.</p><ol class="plain num"><li>Firebase 콘솔에서 프로젝트를 만들고 <b>Realtime Database</b>(싱가포르, 잠금 모드)를 만듭니다.</li><li>규칙 탭에 저장소의 <b>firebase-rules.json</b>을 붙여 넣고, 선생님 구글 이메일로 바꿔 게시합니다.</li><li><b>Authentication</b>에서 익명과 Google 로그인을 켜고, 승인된 도메인에 이 사이트 주소를 넣습니다.</li><li>프로젝트 설정 → 웹 앱 등록 → 나온 firebaseConfig를 <b>config.js</b>의 FIREBASE에 붙여 넣습니다.</li><li>‘실시간’ 탭에서 <b>구글로 로그인</b>을 한 번 누릅니다.</li></ol><p class="tiny">자세한 순서는 저장소의 FIREBASE.md에 있어요.</p></div>';
     }
   };
 

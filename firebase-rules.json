@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "live": {
+      ".read": "auth != null && auth.token.email_verified == true && auth.token.email == 'teacher@example.com'",
+      "$cls": {
+        ".validate": "$cls.matches(/^[0-9]{1,2}$/)",
+        "$num": {
+          ".write": "auth != null",
+          ".validate": "$num.matches(/^[0-9]{1,3}$/) && newData.hasChildren(['n', 't', 'j']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && newData.child('j').isString() && newData.child('j').val().length <= 4000",
+          "$other": {
+            ".validate": "$other == 'n' || $other == 't' || $other == 'j'"
+          }
+        }
+      }
+    },
+    "exp": {
+      "$kind": {
+        ".read": "auth != null && ($kind == 'boyle' || $kind == 'charles' || $kind == 'vac')",
+        "$cls": {
+          ".validate": "$cls.matches(/^[0-9]{1,2}$/)",
+          "$num": {
+            ".write": "auth != null && ($kind == 'boyle' || $kind == 'charles' || $kind == 'vac')",
+            ".validate": "$num.matches(/^[0-9]{1,3}$/) && newData.hasChildren(['t', 'j']) && newData.child('t').isNumber() && newData.child('j').isString() && newData.child('j').val().length <= 8000",
+            "$other": {
+              ".validate": "$other == 't' || $other == 'j'"
+            }
+          }
+        }
+      }
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
