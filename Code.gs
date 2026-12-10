@@ -99,7 +99,11 @@ function login_(d) {
   var st = find_(sheet_(), [d.cls, d.num, 'state'].join('|'));
   var state = null;
   if (st) { try { state = JSON.parse(sheet_().getRange(st.getRow(), 7).getValue()); } catch (x) {} }
-  return { ok: true, state: state, name: String(d.name || row[3] || '') };
+  // 정기시험 연습실(test) 기록도 함께 돌려준다 — 다른 기기에서 입장해도 이어서 풀 수 있게
+  var fz = find_(sheet_(), [d.cls, d.num, 'final'].join('|'));
+  var fin = null;
+  if (fz) { try { fin = JSON.parse(sheet_().getRange(fz.getRow(), 7).getValue()); } catch (x) {} }
+  return { ok: true, state: state, final: fin, name: String(d.name || row[3] || '') };
 }
 
 /** 실시간 현황판: 무거운 시트 쓰기·잠금을 쓰지 않고 가벼운 캐시에만 접속 신호를 잠깐(10분) 저장한다.

@@ -401,7 +401,7 @@ function xDoneBar(){const d=xDoneMark();if(!d)return '';
 function xRdCur(){const r=XS.rd||[],L=r[r.length-1];return L&&!L.end?L:null;}
 function xRdScore(ex){let s=0,d=0;XQ.forEach(q=>{const v=ex&&ex[q.id];if(v&&v.ok){d++;if(v.t===1&&!v.gv)s+=q.pts;}});return {s:s,d:d};}
 function xRdTot(){return XQ.reduce((a,q)=>a+q.pts,0);}
-function xRdSync(){const R=xRdCur();if(!R)return;XQ.forEach(q=>{const v=R.exam[q.id];if(!(v&&v.ok))XRE[q.id]=1;});}
+function xRdSync(){const R=xRdCur();if(!R)return;if(XQ.every(q=>R.exam[q.id]&&R.exam[q.id].ok)){R.end=R.end||Date.now();return;}XQ.forEach(q=>{const v=R.exam[q.id];if(!(v&&v.ok))XRE[q.id]=1;});}
 function xReBar(){const ex=XS.exam||{},one=xRdScore(ex);if(!one.d)return '';xRdSync();
  const all=XQ.every(q=>ex[q.id]&&ex[q.id].ok),R=xRdCur(),rd=XS.rd||[],tot=xRdTot();
  const parts=[`1차 <b>${one.s}점</b>`+(all?'':` <small>(${one.d}/${XQ.length}문항)</small>`)].concat(rd.map((r,k)=>{const c=xRdScore(r.exam);return `${k+2}차 <b>${c.s}점</b>`+(r.end?'':` <small>(푸는 중 ${c.d}/${XQ.length})</small>`);}));
@@ -418,15 +418,33 @@ function xRdPick(id,ok){const R=xRdCur();if(!R||!XRE[id])return;const v=R.exam[i
  if(XQ.every(q=>R.exam[q.id]&&R.exam[q.id].ok)){R.end=Date.now();const n=XS.rd.length+1,sc=xRdScore(R.exam).s;setTimeout(()=>xFanfare(n+'차 복습 완료!','이번 점수 '+sc+'점 / '+xRdTot()+'점. 다시 풀수록 진짜 내 것이 돼!'),700);}
  xSave();}
 document.addEventListener("click",function(e){const b=e.target&&e.target.closest&&e.target.closest("[data-xall]");if(b)xRdStart();});
+/* ── 여러 기기의 연습 기록 합치기: 문항마다 더 나은 기록을 남긴다 (맞힘 > 처음에 맞힘 > 적은 시도) ── */
+function xMergeRec(a,b){
+ if(!a||typeof a!=="object")return b||null; if(!b||typeof b!=="object")return a;
+ var better=function(x,y){if(!x)return y;if(!y)return x;if(!!x.ok!==!!y.ok)return x.ok?x:y;
+  if(x.ok){var fx=x.t===1&&!x.gv,fy=y.t===1&&!y.gv;if(fx!==fy)return fx?x:y;return (x.t||0)<=(y.t||0)?x:y;}return (x.t||0)>=(y.t||0)?x:y;};
+ var mex=function(p,q){p=p||{};q=q||{};var o={};Object.keys(p).concat(Object.keys(q)).forEach(function(k){o[k]=better(p[k],q[k]);});return o;};
+ var o=Object.assign({},b,a);
+ o.exam=mex(a.exam,b.exam); o.essay=mex(a.essay,b.essay);
+ var fa=a.xfull||{},fb=b.xfull||{},big=(fa.n||0)>=(fb.n||0)?fa:fb;
+ o.xfull=Object.assign({},big); if(fa.best!=null||fb.best!=null)o.xfull.best=Math.max(fa.best||0,fb.best||0); if(fa.first!=null||fb.first!=null)o.xfull.first=fa.first!=null?fa.first:fb.first;
+ var ra=a.rd||[],rb=b.rd||[];o.rd=[];
+ for(var k=0;k<Math.max(ra.length,rb.length);k++){var x=ra[k],y=rb[k];if(!x||!y){o.rd.push(x||y);continue;}
+  o.rd.push({st:x.st||y.st,exam:mex(x.exam,y.exam),end:x.end||y.end});}
+ o.pts=Math.max(a.pts||0,b.pts||0);
+ if(Array.isArray(a.log)||Array.isArray(b.log))o.log=((a.log||[]).length>=(b.log||[]).length?a.log:b.log)||[];
+ return o;}
 function xDemo(){return !!(TEACHER||GUEST||!me||!me.cls);}
 function xKey(){return 'gastrip_xprac_'+(me&&me.cls?me.cls+'-'+me.num:'guest');}
 function xFresh(){return {exam:{},essay:{},xfull:{},pts:0,log:[]};}
 function xLoadState(){
  if(xDemo()){XS=xFresh();return;}
  var g=G.getX&&G.getX(),l=null;try{l=JSON.parse(localStorage.getItem(xKey())||'null');}catch(e){}
- /* 여권 기록(S.xm)과 이 기기 기록 중 더 많이 푼 쪽을 쓴다 — 여권 기록은 다른 기기에서 로그인해도 함께 옴 */
- var nOf=function(o){return o?Object.keys(o.exam||{}).length+Object.keys(o.essay||{}).length+((o.xfull||{}).n||0):-1;};
- var src=nOf(g)>=nOf(l)?g:l;XS=Object.assign(xFresh(),src||{});if(!Array.isArray(XS.log))XS.log=[];}
+ /* 서버 기록(다른 기기에서 푼 것)과 이 기기 기록을 문항별로 합친다 */
+ XS=Object.assign(xFresh(),xMergeRec(l,g)||{});if(!Array.isArray(XS.log))XS.log=[];
+ /* 합친 결과가 어느 한쪽과 다르면 이 기기와 서버에 다시 저장해 두 곳을 맞춘다 */
+ var ek=function(o){return JSON.stringify((o&&o.exam)||{})+JSON.stringify((o&&o.rd)||[]);};
+ if(g&&l&&(ek(XS)!==ek(g)||ek(XS)!==ek(l)))setTimeout(function(){if(!xDemo())xSave();},0);}
 let XSNAP=null;
 function xSave(){
  if(xDemo())return;
@@ -442,6 +460,7 @@ function xToast(t){const o=document.querySelector('#exm .xtoast');if(o)o.remove(
 function xBody(){return $('exmBd');}
 function xTopScroll(){xBody().scrollTop=0;}
 function xHead(){$('exmPg').textContent=xDemo()?(GUEST?'참관 둘러보기 · 저장 안 됨':'대표님 시범 · 저장 안 됨'):'연습 점수 '+(XS.pts||0)+'점';}
+window.addEventListener('xprac:sync',function(){if(!$('exm')||!$('exm').classList.contains('on')||xDemo())return;const before=JSON.stringify(XS);xLoadState();if(JSON.stringify(XS)!==before){xSave();renderExamPrac();}});
 function exmOpen(){xEnsure();xWho();xLoadState();XMODE=null;XPAPER=null;XMARK={};XCUT={};XRE={};XNRE={};XND={};XNCK={};
  $('exm').classList.add('on');document.body.style.overflow='hidden';xHead();renderExamPrac();xTopScroll();}
 function exmClose(){$('exm').classList.remove('on');document.body.style.overflow='';clearInterval(XCLK);}

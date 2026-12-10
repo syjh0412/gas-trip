@@ -329,8 +329,9 @@
       function enter(res) {
         var same = S.profile && S.profile.cls === c && S.profile.num === n, state = res && res.state;
         if (!same) { var keep = { profile: null, miles: 0, mi: {}, combo: 0, flags: {}, wear: {}, look: {}, badges: {}, pos: {}, seen: {}, done: {}, stamps: {}, ans: {}, data: {}, lines: {}, lab: {}, chain: {}, booths: [], exam: null, xm: null, gen: {}, deb: {}, refl: {}, bigtxt: '' }; for (var k0 in keep) S[k0] = keep[k0]; }
-        if (state && (state.miles || 0) >= (S.miles || 0)) { for (var k in state) S[k] = state[k]; }
-        S.profile = { cls: c, num: n, name: (res && res.name) || nm, v: 2 }; ['gastrip.guest', 'gastrip.gpin', 'gastrip.tpin'].forEach(function (x) { sessionStorage.removeItem(x); }); sessionStorage.setItem('gastrip.in', '1'); save(); syncProgress(); route(); toast('<div class="rkup">🧳</div><p>환영합니다, <b>' + esc(S.profile.name) + '</b> ' + rank().name + '님!</p>');
+        var locXm = S.xm; if (state && (state.miles || 0) >= (S.miles || 0)) { for (var k in state) S[k] = state[k]; }
+        S.xm = xMergeRecG(locXm, state && state.xm) || null; /* 시험 연습은 두 기기 기록을 문항별로 합친다 */
+        S.profile = { cls: c, num: n, name: (res && res.name) || nm, v: 2 }; ['gastrip.guest', 'gastrip.gpin', 'gastrip.tpin'].forEach(function (x) { sessionStorage.removeItem(x); }); sessionStorage.setItem('gastrip.in', '1'); try { if (code) sessionStorage.setItem('gastrip.code', code); } catch (x) { } save(); syncProgress(); route(); toast('<div class="rkup">🧳</div><p>환영합니다, <b>' + esc(S.profile.name) + '</b> ' + rank().name + '님!</p>');
       }
       if (!api) return enter(null);
       btn.disabled = true; btn.textContent = '확인 중…';
@@ -2593,4 +2594,38 @@
   window.addEventListener('hashchange', camBtnSync);
   window.addEventListener('hashchange', govSync); govSync();
   route();
+  /* ── 여러 기기의 연습 기록 합치기: 문항마다 더 나은 기록을 남긴다 (맞힘 > 처음에 맞힘 > 적은 시도) ── */
+function xMergeRecG(a,b){
+ if(!a||typeof a!=="object")return b||null; if(!b||typeof b!=="object")return a;
+ var better=function(x,y){if(!x)return y;if(!y)return x;if(!!x.ok!==!!y.ok)return x.ok?x:y;
+  if(x.ok){var fx=x.t===1&&!x.gv,fy=y.t===1&&!y.gv;if(fx!==fy)return fx?x:y;return (x.t||0)<=(y.t||0)?x:y;}return (x.t||0)>=(y.t||0)?x:y;};
+ var mex=function(p,q){p=p||{};q=q||{};var o={};Object.keys(p).concat(Object.keys(q)).forEach(function(k){o[k]=better(p[k],q[k]);});return o;};
+ var o=Object.assign({},b,a);
+ o.exam=mex(a.exam,b.exam); o.essay=mex(a.essay,b.essay);
+ var fa=a.xfull||{},fb=b.xfull||{},big=(fa.n||0)>=(fb.n||0)?fa:fb;
+ o.xfull=Object.assign({},big); if(fa.best!=null||fb.best!=null)o.xfull.best=Math.max(fa.best||0,fb.best||0); if(fa.first!=null||fb.first!=null)o.xfull.first=fa.first!=null?fa.first:fb.first;
+ var ra=a.rd||[],rb=b.rd||[];o.rd=[];
+ for(var k=0;k<Math.max(ra.length,rb.length);k++){var x=ra[k],y=rb[k];if(!x||!y){o.rd.push(x||y);continue;}
+  o.rd.push({st:x.st||y.st,exam:mex(x.exam,y.exam),end:x.end||y.end});}
+ o.pts=Math.max(a.pts||0,b.pts||0);
+ if(Array.isArray(a.log)||Array.isArray(b.log))o.log=((a.log||[]).length>=(b.log||[]).length?a.log:b.log)||[];
+ return o;}
+
+  /* 새로고침해도 다른 기기에서 한 기록이 보이게: 이 탭에서 로그인했던 학생이면 조용히 서버 기록을 다시 받아 합친다 */
+  function silentSync() {
+    var code = ''; try { code = sessionStorage.getItem('gastrip.code') || ''; } catch (e) { }
+    if (!CFG.API_URL || !S.profile || !code || isT() || !sessionStorage.getItem('gastrip.in')) return;
+    var p = S.profile;
+    tpost({ action: 'login', cls: p.cls, num: p.num, name: p.name, code: code }).then(function (r) {
+      if (!r || r.error || !r.state || !S.profile || S.profile.cls !== p.cls || S.profile.num !== p.num) return;
+      var st = r.state, before = JSON.stringify(S), locXm = S.xm;
+      if ((st.miles || 0) > (S.miles || 0)) { for (var k in st) if (k !== 'profile') S[k] = st[k]; }
+      S.xm = xMergeRecG(locXm, st.xm) || null;
+      if (JSON.stringify(S) === before) return;
+      save(); try { window.dispatchEvent(new Event('xprac:sync')); } catch (e) { }
+      var ae = document.activeElement; if (!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) && !(document.getElementById('exm') && document.getElementById('exm').classList.contains('on'))) route();
+    }).catch(function () { });
+  }
+  setTimeout(silentSync, 400);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') silentSync(); });
 })();
