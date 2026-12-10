@@ -396,6 +396,28 @@ function xDoneMark(){try{
  return {code};}catch(e){return null;}}
 function xDoneBar(){const d=xDoneMark();if(!d)return '';
  return `<div style="background:#eaf8ef;border:2px solid #2f9e63;color:#135c36;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.5">🎉 <b>${XU.nm} 완료!</b> ${d.code?`완료 암호 <b style="font-size:19px;letter-spacing:.12em;background:#fff;border-radius:6px;padding:1px 8px">${d.code}</b><br><span style="font-size:13.5px">다른 기기에서 <b>정기시험 연습실</b>을 열 때 이 암호를 넣어요. 이 기기에서는 자동으로 열려요.</span>`:'끝까지 해낸 너, 정말 멋져!'}</div>`;}
+/* ── 복습 회차: 1차 = 처음 풀이(exam). 선택형을 다 풀면 '처음부터 다시 풀기'로 2차, 3차… 를 rd[]에 따로 기록한다.
+   회차 점수 = 그 회차에서 처음 시도에 맞힌 문항의 배점 합 (선생님 현황판에 1차·2차… 점수로 보인다) */
+function xRdCur(){const r=XS.rd||[],L=r[r.length-1];return L&&!L.end?L:null;}
+function xRdScore(ex){let s=0,d=0;XQ.forEach(q=>{const v=ex&&ex[q.id];if(v&&v.ok){d++;if(v.t===1&&!v.gv)s+=q.pts;}});return {s:s,d:d};}
+function xRdTot(){return XQ.reduce((a,q)=>a+q.pts,0);}
+function xRdSync(){const R=xRdCur();if(!R)return;XQ.forEach(q=>{const v=R.exam[q.id];if(!(v&&v.ok))XRE[q.id]=1;});}
+function xReBar(){const ex=XS.exam||{},one=xRdScore(ex);if(!one.d)return '';xRdSync();
+ const all=XQ.every(q=>ex[q.id]&&ex[q.id].ok),R=xRdCur(),rd=XS.rd||[],tot=xRdTot();
+ const parts=[`1차 <b>${one.s}점</b>`+(all?'':` <small>(${one.d}/${XQ.length}문항)</small>`)].concat(rd.map((r,k)=>{const c=xRdScore(r.exam);return `${k+2}차 <b>${c.s}점</b>`+(r.end?'':` <small>(푸는 중 ${c.d}/${XQ.length})</small>`);}));
+ let h=`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#f3f6fb;border:1px solid #d7deea;color:#16223a;border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:14.5px;line-height:1.5"><span>📒 ${parts.join(' · ')} <small style="color:#5a6873">/ ${tot}점</small></span>`;
+ if(R)h+=`<span style="color:#1f5fb8;font-weight:700">🔁 ${rd.length+1}차 복습 중 — 처음 시도에 맞힌 문항만 점수가 돼요</span>`;
+ else if(all)h+=`<button type="button" data-xall="1" style="margin-left:auto;border:0;background:#16223a;color:#fff;font:inherit;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer">🔁 처음부터 다시 풀기 (${rd.length+2}차 복습)</button>`;
+ else h+=`<span style="color:#5a6873;font-size:13px">선택형을 모두 풀면 처음부터 다시 풀 수 있어요</span>`;
+ return h+`</div>`;}
+function xRdStart(){const ex=XS.exam||{};if(xRdCur()||!XQ.every(q=>ex[q.id]&&ex[q.id].ok))return;
+ XS.rd=XS.rd||[];XS.rd.push({exam:{},st:Date.now()});
+ XQ.forEach(q=>{XRE[q.id]=1;XMARK[q.id]={};XCUT[q.id]={};XFOUND[q.id]=new Set();XMISS[q.id]=0;});
+ XMODE="step";XCUR=0;xSave();renderExamPrac();if(typeof xTopScroll==="function")xTopScroll();else window.scrollTo(0,0);}
+function xRdPick(id,ok){const R=xRdCur();if(!R||!XRE[id])return;const v=R.exam[id]||{t:0};if(v.ok)return;v.t=(v.t||0)+1;if(ok)v.ok=1;R.exam[id]=v;
+ if(XQ.every(q=>R.exam[q.id]&&R.exam[q.id].ok)){R.end=Date.now();const n=XS.rd.length+1,sc=xRdScore(R.exam).s;setTimeout(()=>xFanfare(n+'차 복습 완료!','이번 점수 '+sc+'점 / '+xRdTot()+'점. 다시 풀수록 진짜 내 것이 돼!'),700);}
+ xSave();}
+document.addEventListener("click",function(e){const b=e.target&&e.target.closest&&e.target.closest("[data-xall]");if(b)xRdStart();});
 function xDemo(){return !!(TEACHER||GUEST||!me||!me.cls);}
 function xKey(){return 'gastrip_xprac_'+(me&&me.cls?me.cls+'-'+me.num:'guest');}
 function xFresh(){return {exam:{},essay:{},xfull:{},pts:0,log:[]};}
@@ -412,7 +434,7 @@ function xSave(){
  if(G.setX)G.setX(XS);
  clearTimeout(XSNAP);XSNAP=setTimeout(xSnap,1500);}
 function xSnap(){if(xDemo())return;
- G.sync('exam',{exam:XS.exam,essay:XS.essay,xfull:XS.xfull,pts:XS.pts||0,log:(XS.log||[]).slice(-30)});}
+ G.sync('exam',{exam:XS.exam,essay:XS.essay,xfull:XS.xfull,pts:XS.pts||0,rd:XS.rd||[],log:(XS.log||[]).slice(-30)});}
 function xLog(item,text,result){if(xDemo())return;
  XS.log=XS.log||[];XS.log.push({t:Date.now(),item:item,text:String(text||'').slice(0,600),result:result});if(XS.log.length>60)XS.log=XS.log.slice(-60);}
 function xAdd(p){XS.pts=(XS.pts||0)+p;xSave();xHead();if(!xDemo()&&G.mile)G.mile('xprac',XS.pts);}
@@ -523,7 +545,7 @@ function renderExamPrac(){
 function xStepHTML(){
  if(XCUR<0||XCUR>=XQ.length)XCUR=0;
  const q=XQ[XCUR],sv=XS.exam[q.id]||{};
- let h=xDoneBar()+`<div class="xdots">${XQ.map((z,i)=>{const v=XS.exam[z.id];return `<button class="${i===XCUR?'cur':''} ${v&&v.ok?'ok':''}" data-xj="${i}" title="${z.topic}">${i+1}</button>`;}).join("")}</div>`;
+ let h=xDoneBar()+xReBar()+`<div class="xdots">${XQ.map((z,i)=>{const v=XS.exam[z.id];return `<button class="${i===XCUR?'cur':''} ${(xRdCur()?((xRdCur().exam[z.id]||{}).ok):(v&&v.ok))?'ok':''}" data-xj="${i}" title="${z.topic}">${i+1}</button>`;}).join("")}</div>`;
  if(XCUR===0&&!sv.ok&&!sv.t&&!xKeysDone(q))h+=`<div class="xcard"><h3>✏️ 처음 보는 정기시험, 이렇게 풀어요</h3><ol class="xsteps">
   <li><b>조건부터 찾기</b> — ‘온도가 일정할 때’, ‘압력이 일정할 때’, ‘새어 나가지 않는다’, ‘있는 대로’처럼 답을 정하는 말을 먼저 찾아요</li>
   <li><b>그림의 기호</b>(A~C, (가)~(다), ①~⑤)가 문제에서 모두 쓰인다는 걸 기억하기. 표와 그래프의 숫자에는 <b>단위</b>(기압, mL, ℃)가 붙어요</li>
@@ -584,7 +606,7 @@ function xKeysFinished(q,shown){if(q.subs){if(!XNRE[q.id]){XS.essay[q.id]=XS.ess
 function xPick(id,i){
  const q=XQ.find(z=>z.id===id); const sv=XS.exam[id]||{t:0};
  if(sv.ok&&!XRE[id])return;
- if(XRE[id]){ /* 다시 풀기: 점수·첫 기록은 그대로 */
+ if(XRE[id]){ /* 다시 풀기: 점수·첫 기록은 그대로 */ xRdPick(id,i===q.ans);
   if(i===q.ans){delete XRE[id];sv.re=(sv.re||0)+1;XS.exam[id]=sv;xSave();XMARK[id]={};XCUT[id]={};
    xLog(`연습 ${XQ.indexOf(q)+1}번 다시 풀기`,`${XNUM[i]} ${xOptLabel(q,i)}`,'다시 풀기 정답');
    renderExamPrac();document.getElementById("xf_"+id).innerHTML=`<div class="xfb ok"><b>🎯 다시 풀기 정답! ${XNUM[i]} ${esc(xOptLabel(q,i))}</b><div class="small">점수는 처음 맞혔을 때만 들어가요. 보기마다 까닭을 다시 확인해 봐.</div></div>`;return;}
