@@ -106,7 +106,10 @@ function login_(d) {
   var fz2 = find_(sheet_(), [d.cls, d.num, 'final2'].join('|'));
   var fin2 = null;
   if (fz2) { try { fin2 = JSON.parse(sheet_().getRange(fz2.getRow(), 7).getValue()); } catch (x) {} }
-  return { ok: true, state: state, final: fin, final2: fin2, name: String(d.name || row[3] || '') };
+  var fz3 = find_(sheet_(), [d.cls, d.num, 'final2n'].join('|'));
+  var fin3 = null;
+  if (fz3) { try { fin3 = JSON.parse(sheet_().getRange(fz3.getRow(), 7).getValue()); } catch (x) {} }
+  return { ok: true, state: state, final: fin, final2: fin2, final2n: fin3, name: String(d.name || row[3] || '') };
 }
 
 /** 실시간 현황판: 무거운 시트 쓰기·잠금을 쓰지 않고 가벼운 캐시에만 접속 신호를 잠깐(10분) 저장한다.
