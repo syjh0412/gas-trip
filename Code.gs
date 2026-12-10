@@ -217,6 +217,16 @@ function doPost(e) {
       if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
       CacheService.getScriptCache().put('qz:' + String(d.cls), JSON.stringify(d.st || null), 21600); return out_({ ok: true });
     }
+    if (d.action === 'gateget') { // 연습실 열림 여부(반별) — 학생 화면이 읽는다
+      var g = PropertiesService.getScriptProperties().getProperty('gate:' + String(d.k || ''));
+      return out_({ ok: true, gate: g ? JSON.parse(g) : {} });
+    }
+    if (d.action === 'gateset') { // 선생님이 반별로 연습실을 열고 닫는다
+      if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
+      var pr = PropertiesService.getScriptProperties(), gk = 'gate:' + String(d.k || ''), gv = pr.getProperty(gk), go = gv ? JSON.parse(gv) : {};
+      go[String(d.cls)] = !!d.open; pr.setProperty(gk, JSON.stringify(go));
+      return out_({ ok: true, gate: go });
+    }
     if (d.action === 'qzget') { var qs = CacheService.getScriptCache().get('qz:' + String(d.cls)); return out_({ st: qs ? JSON.parse(qs) : null }); }
     if (d.action === 'qzans') { // 학생 답: 이번 퀴즈(run)에서 낸 답 전체를 덮어쓴다
       if (!d.cls || !d.num || !d.run) return out_({ error: 'bad request' });
