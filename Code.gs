@@ -187,6 +187,14 @@ function liveRows_(cls) {
   return out;
 }
 
+function xliveRows_(cls) {
+  var cache = CacheService.getScriptCache(), ids = (cache.get('xlive:ids:' + String(cls)) || '').split(',').filter(function (x) { return x; });
+  if (!ids.length) return [];
+  var got = cache.getAll(ids.map(function (n) { return 'xlive:' + cls + '|' + n; })), out = [];
+  ids.forEach(function (n) { var raw = got['xlive:' + cls + '|' + n]; if (!raw) return; try { var o = JSON.parse(raw); out.push({ cls: String(cls), num: Number(n), name: o.name, key: 'xlive', val: o.val, t: null }); } catch (x) {} });
+  return out;
+}
+
 function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
@@ -194,7 +202,7 @@ function doPost(e) {
     if (d.action === 'rows') { // 교사용: 비밀번호가 맞아야 반 전체 기록을 돌려준다
       if (String(d.pin) !== String(TEACHER_PIN)) return out_({ error: '비밀번호가 다릅니다' });
       if (String(d.cls) === APPLY_CLS) return out_({ rows: applyRows_().concat(rows_(APPLY_CLS, null, true)) }); // 예전 방식으로 data 탭에 들어온 신청도 함께
-      return out_({ rows: d.cls ? rows_(d.cls, null, true).concat(liveRows_(d.cls)) : [] });
+      return out_({ rows: d.cls ? rows_(d.cls, null, true).concat(liveRows_(d.cls)).concat(xliveRows_(d.cls)) : [] });
     }
     if (d.action === 'grows') { // 참관용: 정해진 반만, 이름은 가려서
       if (!GUEST_HASH || sha256_('gastrip-guest:' + String(d.gpin || '')) !== GUEST_HASH) return out_({ error: '참관 비밀번호가 다릅니다' });
@@ -237,6 +245,13 @@ function doPost(e) {
       return out_({ rows: qzRows_(String(d.cls), String(d.run)) });
     }
     if (d.key && EXP_KEYS.indexOf(String(d.key)) >= 0 && d.cls && d.num) { try { expSave_(d); } catch (x) {} }
+    if (d.key === 'xlive') { // 정기시험 연습실 실전 진행 신호: 시트에 쓰지 않는다
+      if (!d.cls || !d.num) return out_({ error: 'bad request' });
+      var xc = CacheService.getScriptCache(), xn = String(d.num), xi = 'xlive:ids:' + String(d.cls);
+      xc.put('xlive:' + String(d.cls) + '|' + xn, JSON.stringify({ name: String(d.name || ''), val: d.val }), 1200);
+      var xids = (xc.get(xi) || '').split(',').filter(function (x) { return x; }); if (xids.indexOf(xn) < 0) { xids.push(xn); xc.put(xi, xids.join(','), 1200); }
+      return out_({ ok: true });
+    }
     if (d.key === 'live') { // 접속 신호: 시트에 쓰지 않는다
       if (!d.cls || !d.num) return out_({ error: 'bad request' });
       return out_(liveSave_(d));
